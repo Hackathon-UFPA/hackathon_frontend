@@ -18,6 +18,7 @@ import {
   type SituacaoMarco,
 } from "@/lib/api-mentoria";
 import { BarraProgresso, CalendarioMarcos, EstadoVazio, useAgora, progressoEntregas } from "./CalendarioMarcos";
+import { SubmissaoFinal } from "./SubmissaoFinal";
 
 const LIMITE_DESCRICAO = 20000;
 
@@ -174,6 +175,36 @@ export function MentoriaEquipe({ painel }: { painel: PainelEquipeNormalizado }) 
   const progresso = marcos ? progressoEntregas(marcos, porMarco, agora) : null;
 
   const acao = (marco: Marco, situacao: SituacaoMarco) => {
+    if (marco.tipo === "FINAL") {
+      return (
+        <SubmissaoFinal
+          equipeId={painel.equipe_id}
+          marco={marco}
+          registrada={porMarco.has(marco.id)}
+          podeEnviar={painel.voce_e_lider}
+          agora={agora}
+          autor={(id) => nomes.get(id)}
+          onEnviada={(s) => {
+            // A submissão final também é a entrega do marco FINAL na lista da equipe.
+            setLista((atual) => [
+              {
+                id: s.id,
+                marco_id: s.marco_id,
+                equipe_id: s.equipe_id,
+                hackathon_id: s.hackathon_id,
+                enviado_por: s.enviado_por,
+                enviado_em: s.enviado_em,
+                data_limite_no_envio: s.data_limite_no_envio,
+                descricao: marco.titulo,
+                referencias: [],
+              },
+              ...atual,
+            ]);
+            setAviso("Submissão final registrada. O mentor e a organização já podem ver o repositório e o relatório.");
+          }}
+        />
+      );
+    }
     if (situacao !== "ABERTO" && situacao !== "PRAZO_PROXIMO") return null;
     if (!painel.voce_e_lider) {
       return (
@@ -318,6 +349,7 @@ export function MentoriaEquipe({ painel }: { painel: PainelEquipeNormalizado }) 
             <li>{painel.voce_e_lider ? "Você é o líder técnico: só você registra as entregas." : "O líder técnico registra as entregas; todos os integrantes acompanham."}</li>
             <li>O mentor da equipe vê cada entrega assim que ela é enviada.</li>
             <li>Um envio por marco. Ele não pode ser alterado depois.</li>
+            <li>No marco final, o líder envia o repositório GitHub público e o relatório em PDF.</li>
           </ul>
         </section>
       </aside>
