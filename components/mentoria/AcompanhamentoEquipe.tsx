@@ -14,6 +14,7 @@ import {
   type Marco,
 } from "@/lib/api-mentoria";
 import { BarraProgresso, CalendarioMarcos, EstadoVazio, useAgora, progressoEntregas } from "./CalendarioMarcos";
+import { SubmissaoFinal } from "./SubmissaoFinal";
 
 /**
  * Visão de quem acompanha a equipe (mentor vigente ou gestão): marcos da edição e o que a
@@ -145,8 +146,16 @@ export function AcompanhamentoEquipe({
             agora={agora}
             marcos={marcos}
             entregas={porMarco}
-            acao={(_, situacao) =>
-              situacao === "ABERTO" || situacao === "PRAZO_PROXIMO" ? (
+            acao={(marco, situacao) =>
+              marco.tipo === "FINAL" ? (
+                <SubmissaoFinal
+                  equipeId={equipeId}
+                  marco={marco}
+                  registrada={porMarco.has(marco.id)}
+                  podeEnviar={false}
+                  agora={agora}
+                />
+              ) : situacao === "ABERTO" || situacao === "PRAZO_PROXIMO" ? (
                 <p className="mt-3 text-xs text-gray-500">Aguardando o envio da equipe.</p>
               ) : null
             }

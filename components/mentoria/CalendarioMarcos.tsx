@@ -135,7 +135,7 @@ export function CalendarioMarcos({
   entregas,
   acao,
   autor,
-  textoFinal = "Reservado para a submissão final do projeto, que abre em uma próxima etapa.",
+  textoFinal = "",
   ocultarSituacao = false,
   agora,
 }: {
@@ -214,9 +214,12 @@ export function CalendarioMarcos({
                 {marco.descricao}
               </p>
 
-              {marco.tipo === "FINAL" && !entrega && <p className="mt-2 text-xs text-violet-800">{textoFinal}</p>}
+              {marco.tipo === "FINAL" && !entrega && textoFinal && <p className="mt-2 text-xs text-violet-800">{textoFinal}</p>}
 
-              {entrega && <EntregaRegistrada entrega={entrega} marco={marco} autor={autor?.(entrega.enviado_por)} />}
+              {/* A entrega do marco FINAL é a submissão final: quem desenha é a `acao` (SubmissaoFinal). */}
+              {entrega && marco.tipo !== "FINAL" && (
+                <EntregaRegistrada entrega={entrega} marco={marco} autor={autor?.(entrega.enviado_por)} />
+              )}
 
               {acao?.(marco, situacao)}
             </article>
