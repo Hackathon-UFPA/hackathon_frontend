@@ -14,6 +14,7 @@ import {
   UsuarioMe,
 } from "@/lib/api";
 import { inscricoesAbertas } from "@/components/plataforma/hackathon-util";
+import { AcoesConvite, useConvitesLider } from "@/components/modulo-c/AcoesConvite";
 import {
   ROTULO_CATEGORIA,
   ROTULO_TIPO_INTEGRANTE,
@@ -378,6 +379,12 @@ export function GestaoEquipe({
     (i) => !i.integrante && i.status_convite === "PENDENTE"
   );
   const vagasOcupadas = integrantesConfirmados.length + convitesPendentes.length;
+  // BE-S5-06: dados de reenvio dos convites pendentes (recarrega junto com o painel)
+  const { porId: dadosConvites, atualizar: atualizarConvite } = useConvitesLider(
+    painel.equipe_id,
+    emFormacao && souLider && convitesPendentes.length > 0,
+    painel
+  );
   const percentualVagas = Math.min(
     100,
     Math.round((integrantesConfirmados.length / painel.max_integrantes) * 100)
@@ -787,14 +794,35 @@ export function GestaoEquipe({
                         {!item.integrante &&
                           item.status_convite === "PENDENTE" &&
                           item.convite_id && (
-                            <button
-                              type="button"
-                              disabled={acaoEmCurso === item.convite_id}
-                              onClick={() => handleCancelarConvite(item.convite_id!)}
-                              className="px-2.5 py-1 rounded border border-[#F5C2C7] bg-[#FDECEA] text-[#9B2226] font-semibold hover:opacity-80 cursor-pointer"
-                            >
-                              Cancelar convite
-                            </button>
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              <AcoesConvite
+                                convite={{
+                                  id: item.convite_id,
+                                  nome: dadosConvites.get(item.convite_id)?.nome ?? item.nome,
+                                  email: item.email,
+                                }}
+                                dados={dadosConvites.get(item.convite_id)}
+                                ocupado={acaoEmCurso === item.convite_id}
+                                onAtualizado={async (c, mensagem, recarregar) => {
+                                  atualizarConvite(c);
+                                  setErro(null);
+                                  if (mensagem) setSucesso(mensagem);
+                                  if (recarregar) await onRecarregarPainel();
+                                }}
+                                onErro={(mensagem) => {
+                                  setSucesso(null);
+                                  setErro(mensagem);
+                                }}
+                              />
+                              <button
+                                type="button"
+                                disabled={acaoEmCurso === item.convite_id}
+                                onClick={() => handleCancelarConvite(item.convite_id!)}
+                                className="px-2.5 py-1 rounded border border-[#F5C2C7] bg-[#FDECEA] text-[#9B2226] font-semibold hover:opacity-80 cursor-pointer"
+                              >
+                                Cancelar convite
+                              </button>
+                            </div>
                           )}
 
                         {item.integrante && !ehLiderItem && item.usuario_id && (
