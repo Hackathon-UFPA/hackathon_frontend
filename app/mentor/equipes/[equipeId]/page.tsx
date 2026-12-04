@@ -10,6 +10,8 @@ import { AcompanhamentoEquipe } from "@/components/mentoria/AcompanhamentoEquipe
 import { EstadoVazio } from "@/components/mentoria/CalendarioMarcos";
 import { hackathons as hackathonsApi, type HackathonResponse } from "@/lib/api";
 import { mentoria, type EquipeAcompanhada } from "@/lib/api-mentores";
+import { painelMentor, type DetalheEquipeNoPainel } from "@/lib/api-painel-mentor";
+import { labelFuncao } from "@/components/modulo-c/StatusBadges";
 import { useSession } from "@/lib/useSession";
 
 /** Mentor: marcos e entregas de uma equipe que ele acompanha (RF39, RF40). */
@@ -19,6 +21,8 @@ export default function MentorEquipePage() {
   const [item, setItem] = useState<EquipeAcompanhada | null | undefined>(undefined);
   const [hackathon, setHackathon] = useState<HackathonResponse | null>(null);
   const [erro, setErro] = useState<unknown>(null);
+  // Integrantes (nome e função) vêm do painel do mentor (BE-S6-04); sem eles, a página segue normal.
+  const [integrantes, setIntegrantes] = useState<DetalheEquipeNoPainel["integrantes"] | null>(null);
 
   useEffect(() => {
     if (!pronto || !user) return;
@@ -31,6 +35,12 @@ export default function MentorEquipePage() {
         setItem(escolhido);
         if (escolhido) {
           hackathonsApi.obter(escolhido.atribuicao.hackathon_id).then(setHackathon).catch(() => setHackathon(null));
+        }
+        if (escolhido && !escolhido.atribuicao.encerrada_em) {
+          painelMentor
+            .equipe(equipeId)
+            .then((d) => setIntegrantes(d.integrantes))
+            .catch(() => setIntegrantes(null));
         }
       })
       .catch((e: unknown) => {
@@ -87,6 +97,22 @@ export default function MentorEquipePage() {
               </span>
               {encerrada && <span>Encerrada em {dataHora(a.encerrada_em)}</span>}
             </p>
+            {!encerrada && integrantes && integrantes.length > 0 && (
+              <div className="mt-4 border-t border-emerald-50 pt-4">
+                <p className="text-xs font-semibold text-gray-500">Integrantes</p>
+                <ul className="mt-2 flex flex-wrap gap-2" aria-label="Integrantes da equipe">
+                  {integrantes.map((p, i) => (
+                    <li
+                      key={`${p.nome ?? "integrante"}-${i}`}
+                      className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-800"
+                    >
+                      <span className="font-semibold">{p.nome || "Integrante"}</span>
+                      {p.funcao && <span className="text-gray-500"> · {labelFuncao(p.funcao)}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </header>
 
           <div className="mt-6">
