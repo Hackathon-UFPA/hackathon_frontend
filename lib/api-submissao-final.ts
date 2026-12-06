@@ -1,27 +1,48 @@
-// lib/api-submissao-final.ts — Submissão final da mentoria (BE-S6-07, RF44, RF45).
+// lib/api-submissao-final.ts — Submissão final da mentoria (BE-S6-07 e BE-S6-08, RF44 a RF46).
 //
 // Contrato: docs/submissao-final.md do backend. O envio não é JSON: o PDF vai como corpo binário
 // (Content-Type: application/pdf) e o repositório na query. Por isso há um fetch próprio aqui,
 // com o mesmo tratamento de erro e de sessão do `request` de lib/api.ts.
+//
+// BE-S6-08: até o prazo final (e antes de a avaliação técnica começar) o líder pode reenviar.
+// Cada envio aceito vira uma versão imutável; a última é a vigente.
 
 import { API_URL, ApiError, clearSession, getToken, request } from "./api";
 
 /* ───────────────────────────── Tipos do contrato ───────────────────────────── */
 
+export type EstadoRepositorio = "ACESSIVEL" | "INDISPONIVEL_RESTRITO" | "FALHA_TEMPORARIA";
+
 export interface SubmissaoFinal {
-  /** Identificador da entrega do marco FINAL. */
+  /** Identificador da entrega do marco FINAL (estável entre versões). */
   id: string;
   /** Proposta científica aprovada (a mesma usada na avaliação técnica). */
   submissao_id: string;
   marco_id: string;
   equipe_id: string;
   hackathon_id: string;
+  /** Autor, horário e prazo DESTA versão. */
   enviado_por: string;
   enviado_em: string;
   data_limite_no_envio: string;
-  repositorio: { url: string; validado_em: string };
-  /** `url` é um caminho da API: o download exige o token. */
+  repositorio: {
+    url: string;
+    validado_em: string;
+    /** Última verificação sob demanda (nulo se nunca houve). */
+    estado_revalidacao?: EstadoRepositorio | null;
+    revalidado_em?: string | null;
+  };
+  /** `url` é um caminho da API para esta versão exata: o download exige o token. */
   relatorio: { url: string; tipo: "application/pdf"; tamanho_bytes: number };
+  versao_id: string;
+  numero_versao: number;
+  protocolo: string;
+}
+
+export interface VerificacaoRepositorio {
+  versao_id: string;
+  verificado_em: string;
+  estado: EstadoRepositorio;
 }
 
 /* ───────────────────────────── Regras do cliente (espelham o backend) ───────────────────────────── */
@@ -71,12 +92,33 @@ export function formatarTamanho(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`;
 }
 
+/** Texto e cor da última verificação do repositório (null = nunca verificado depois do envio). */
+export function estadoRepositorio(
+  estado: EstadoRepositorio | null | undefined
+): { texto: string; tom: "ok" | "alerta" | "neutro" } | null {
+  if (!estado) return null;
+  if (estado === "ACESSIVEL") return { texto: "Repositório público e acessível", tom: "ok" };
+  if (estado === "INDISPONIVEL_RESTRITO") return { texto: "Repositório indisponível ou privado", tom: "alerta" };
+  return { texto: "Não foi possível consultar o GitHub", tom: "neutro" };
+}
+
+/**
+ * Chave de idempotência (1 a 128 caracteres). Repetir a MESMA chave com o mesmo conteúdo
+ * devolve a versão já aceita, sem duplicar; troque a chave quando o conteúdo mudar.
+ */
+export function novaChaveEnvio(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 /* ───────────────────────────── Requisições ───────────────────────────── */
 
 /** Mensagens para respostas sem `detail` (ex.: limite de corpo de um proxy, que responde HTML). */
 const PADRAO: Record<number, string> = {
   413: "O PDF passa do limite de 10 MB.",
   415: "Envie o relatório em PDF.",
+  429: "Aguarde um minuto antes de tentar de novo.",
   503: "Não foi possível validar o repositório no GitHub agora. Tente de novo em instantes.",
 };
 
@@ -93,6 +135,8 @@ async function falha(res: Response): Promise<ApiError> {
       window.location.href = "/login";
     }
   }
+  const retry = Number(res.headers.get("Retry-After"));
+  const retryAfter = Number.isFinite(retry) && retry > 0 ? retry : undefined;
   if (Array.isArray(detail)) {
     // 422 de validação do FastAPI (aqui, só o repositorio_url da query)
     const item = detail[0] as { msg?: string } | undefined;
@@ -100,7 +144,7 @@ async function falha(res: Response): Promise<ApiError> {
     return new ApiError(res.status, msg || "Confira o endereço do repositório.", { repositorio_url: msg ?? "" });
   }
   const message = typeof detail === "string" ? detail : PADRAO[res.status] ?? "Erro inesperado. Tente novamente.";
-  return new ApiError(res.status, message);
+  return new ApiError(res.status, message, {}, retryAfter);
 }
 
 function cabecalhos(extras: Record<string, string> = {}): Record<string, string> {
@@ -108,18 +152,31 @@ function cabecalhos(extras: Record<string, string> = {}): Record<string, string>
   return token ? { ...extras, Authorization: `Bearer ${token}` } : extras;
 }
 
-export const submissaoFinal = {
-  /** 404 quando a equipe ainda não enviou. */
-  obter: (equipeId: string) => request<SubmissaoFinal>(`/equipes/${equipeId}/mentoria/submissao-final`),
+const base = (equipeId: string) => `/equipes/${equipeId}/mentoria/submissao-final`;
 
-  /** Só o líder técnico (ou DEV). Um envio por equipe: um segundo POST responde 409. */
-  async enviar(equipeId: string, repositorioUrl: string, relatorio: File): Promise<SubmissaoFinal> {
+export const submissaoFinal = {
+  /** Versão vigente. 404 quando a equipe ainda não enviou. */
+  obter: (equipeId: string) => request<SubmissaoFinal>(base(equipeId)),
+
+  /**
+   * Primeiro envio (`reenvio: false`) ou nova versão (`reenvio: true`). Só o líder técnico (ou DEV).
+   * 409: primeiro envio duplicado, reenvio sem envio anterior, prazo encerrado, avaliação
+   * iniciada ou chave reutilizada com outro conteúdo.
+   */
+  async enviar(
+    equipeId: string,
+    repositorioUrl: string,
+    relatorio: File,
+    opcoes: { reenvio?: boolean; chave?: string } = {}
+  ): Promise<SubmissaoFinal> {
     const qs = new URLSearchParams({ repositorio_url: repositorioUrl });
+    const extras: Record<string, string> = { Accept: "application/json", "Content-Type": "application/pdf" };
+    if (opcoes.chave) extras["Idempotency-Key"] = opcoes.chave;
     let res: Response;
     try {
-      res = await fetch(`${API_URL}/equipes/${equipeId}/mentoria/submissao-final?${qs}`, {
+      res = await fetch(`${API_URL}${base(equipeId)}${opcoes.reenvio ? "/reenviar" : ""}?${qs}`, {
         method: "POST",
-        headers: cabecalhos({ Accept: "application/json", "Content-Type": "application/pdf" }),
+        headers: cabecalhos(extras),
         body: relatorio,
       });
     } catch {
@@ -128,6 +185,15 @@ export const submissaoFinal = {
     if (!res.ok) throw await falha(res);
     return (await res.json()) as SubmissaoFinal;
   },
+
+  /** Histórico, da versão mais recente para a mais antiga (sem carregar PDFs). */
+  versoes: (equipeId: string) => request<SubmissaoFinal[]>(`${base(equipeId)}/versoes`, { query: { limite: 100 } }),
+
+  /** Verificação sob demanda no GitHub. 429 (com Retry-After) se pedida antes de 60 s. */
+  revalidar: (equipeId: string, versaoId: string) =>
+    request<VerificacaoRepositorio>(`${base(equipeId)}/versoes/${versaoId}/revalidar-repositorio`, {
+      method: "POST",
+    }),
 
   /** Baixa o PDF com o token (o link da API não abre direto no navegador). */
   async baixarRelatorio(caminho: string, nomeArquivo = "relatorio-final.pdf"): Promise<void> {
