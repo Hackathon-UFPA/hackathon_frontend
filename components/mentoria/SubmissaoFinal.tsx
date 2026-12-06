@@ -425,7 +425,7 @@ function Formulario({
 /**
  * Conteúdo do marco FINAL no calendário (RF44 a RF46). Mostra a versão vigente (com download,
  * protocolo e histórico) ou, para o líder e dentro do prazo, o formulário de envio ou de nova versão.
- * `registrada` vem da lista de entregas: só busca os artefatos quando a equipe já enviou.
+ * `registrada` é só uma dica para recarregar; a existência do envio vem da própria consulta.
  */
 export function SubmissaoFinal({
   equipeId,
@@ -445,14 +445,15 @@ export function SubmissaoFinal({
   /** Chamado só no PRIMEIRO envio (a entrega do marco passa a existir). */
   onEnviada?: (s: Submissao) => void;
 }) {
-  const [dados, setDados] = useState<Submissao | null | undefined>(registrada ? undefined : null);
+  // Sempre consulta: a lista de entregas do back omite a entrega do marco FINAL, então
+  // `registrada` não é confiável para saber se já houve envio (404 = ainda não enviou).
+  const [dados, setDados] = useState<Submissao | null | undefined>(undefined);
   const [erro, setErro] = useState<unknown>(null);
   const [tentativa, setTentativa] = useState(0);
   const [reenviando, setReenviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!registrada) return;
     let vivo = true;
     api
       .obter(equipeId)
@@ -465,7 +466,7 @@ export function SubmissaoFinal({
     return () => {
       vivo = false;
     };
-  }, [equipeId, registrada, tentativa]);
+  }, [equipeId, registrada, tentativa]); // `registrada` muda após o 1º envio: recarrega
 
   const encerrado = agora > dataUtc(marco.data_limite).getTime();
 
