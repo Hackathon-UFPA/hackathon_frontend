@@ -160,6 +160,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         icone: Trophy,
         papeis: ["ORGANIZADOR", "DEV"],
       },
+      {
+        href: "/admin/avaliacao-tecnica",
+        titulo: "Comitê Técnico",
+        descricao: "Distribua os projetos finais",
+        icone: ClipboardCheck,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
     ],
   },
   {
