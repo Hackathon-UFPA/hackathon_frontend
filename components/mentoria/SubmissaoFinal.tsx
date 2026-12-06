@@ -1,45 +1,189 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Download, FileText, GitBranch, Lock, Upload, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Download, FileText, GitBranch, History, Lock, RefreshCw, ShieldCheck, Upload, X } from "lucide-react";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { btnPrimario, btnSecundario, campo, rotulo } from "@/components/mentores/ui";
 import { ApiError } from "@/lib/api";
 import { dataUtc, formatarPrazo, tempoAtePrazo, type Marco } from "@/lib/api-mentoria";
 import {
   conferirPdf,
+  estadoRepositorio,
   formatarTamanho,
   lerRepositorio,
+  novaChaveEnvio,
   submissaoFinal as api,
   type SubmissaoFinal as Submissao,
 } from "@/lib/api-submissao-final";
 
-/** Artefatos já enviados: repositório, relatório (download autenticado) e autoria. */
-function Registro({ dados, marco, autor }: { dados: Submissao; marco: Marco; autor?: string | null }) {
+type Autor = (usuarioId: string) => string | null | undefined;
+
+const TOM: Record<"ok" | "alerta" | "neutro", string> = {
+  ok: "bg-emerald-100 text-emerald-800",
+  alerta: "bg-red-100 text-red-800",
+  neutro: "bg-gray-100 text-gray-700",
+};
+
+/** Botão de download do PDF de uma versão (download autenticado). */
+function BotaoRelatorio({ dados, discreto = false }: { dados: Submissao; discreto?: boolean }) {
   const [baixando, setBaixando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={baixando}
+        onClick={async () => {
+          setBaixando(true);
+          setErro(null);
+          try {
+            await api.baixarRelatorio(dados.relatorio.url, `relatorio-final-v${dados.numero_versao}.pdf`);
+          } catch (e) {
+            setErro(e);
+          } finally {
+            setBaixando(false);
+          }
+        }}
+        className={discreto ? "inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline cursor-pointer disabled:opacity-50" : btnSecundario}
+      >
+        <Download className={discreto ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden="true" />
+        {baixando ? "Baixando..." : `${discreto ? "PDF" : "Relatório (PDF"}, ${formatarTamanho(dados.relatorio.tamanho_bytes)}${discreto ? "" : ")"}`}
+      </button>
+      {erro !== null && (
+        <div className="mt-2 w-full">
+          <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Verificação do repositório sob demanda (RN19). Não é monitoramento contínuo. */
+function VerificarRepositorio({ dados, onVerificado }: { dados: Submissao; onVerificado: (s: Submissao) => void }) {
+  const [verificando, setVerificando] = useState(false);
+  const [erro, setErro] = useState<unknown>(null);
+  return (
+    <>
+      <button
+        type="button"
+        disabled={verificando}
+        onClick={async () => {
+          setVerificando(true);
+          setErro(null);
+          try {
+            const r = await api.revalidar(dados.equipe_id, dados.versao_id);
+            onVerificado({
+              ...dados,
+              repositorio: { ...dados.repositorio, estado_revalidacao: r.estado, revalidado_em: r.verificado_em },
+            });
+          } catch (e) {
+            setErro(
+              e instanceof ApiError && e.status === 429
+                ? new ApiError(429, `Verificação feita há pouco. Tente de novo em ${e.retryAfter ?? 60} s.`)
+                : e
+            );
+          } finally {
+            setVerificando(false);
+          }
+        }}
+        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline cursor-pointer disabled:opacity-50"
+      >
+        <RefreshCw className={`h-3.5 w-3.5 ${verificando ? "animate-spin" : ""}`} aria-hidden="true" />
+        {verificando ? "Verificando no GitHub..." : "Verificar repositório agora"}
+      </button>
+      {erro !== null && (
+        <div className="mt-2 w-full">
+          <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Versões anteriores (RF46): a vigente fica em cima, no Registro. */
+function Historico({ equipeId, vigenteId, autor }: { equipeId: string; vigenteId: string; autor?: Autor }) {
+  const [versoes, setVersoes] = useState<Submissao[] | null>(null);
+  const [erro, setErro] = useState<unknown>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    api
+      .versoes(equipeId)
+      .then((v) => vivo && setVersoes(v))
+      .catch((e: unknown) => vivo && setErro(e));
+    return () => {
+      vivo = false;
+    };
+  }, [equipeId, vigenteId]);
+
+  if (erro !== null) return <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />;
+  if (versoes === null) return <div className="h-12 animate-pulse rounded-lg bg-violet-50" aria-busy="true" />;
+
+  const anteriores = versoes.filter((v) => v.versao_id !== vigenteId);
+  if (!anteriores.length) return <p className="text-xs text-gray-500">Não há versões anteriores.</p>;
+
+  return (
+    <ol className="divide-y divide-violet-100 rounded-lg border border-violet-100 bg-white" aria-label="Versões anteriores">
+      {anteriores.map((v) => {
+        const nome = autor?.(v.enviado_por);
+        return (
+          <li key={v.versao_id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-gray-700">
+            <span>
+              <strong className="font-semibold text-gray-900">Versão {v.numero_versao}</strong> · {formatarPrazo(v.enviado_em)}
+              {nome ? <> · {nome}</> : null}
+              <span className="block truncate text-gray-500">{v.repositorio.url.replace("https://github.com/", "")}</span>
+            </span>
+            <BotaoRelatorio dados={v} discreto />
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Versão vigente: repositório, relatório, versão, protocolo e autoria. */
+function Registro({
+  dados,
+  marco,
+  autor,
+  aviso,
+  onAtualizado,
+  acaoReenvio,
+}: {
+  dados: Submissao;
+  marco: Marco;
+  autor?: Autor;
+  aviso?: string | null;
+  onAtualizado: (s: Submissao) => void;
+  acaoReenvio?: ReactNode;
+}) {
+  const [verHistorico, setVerHistorico] = useState(false);
+  const nome = autor?.(dados.enviado_por);
   // O prazo mudou depois do envio (prorrogação): mostra o que valia na hora.
   const prorrogado = dataUtc(dados.data_limite_no_envio).getTime() !== dataUtc(marco.data_limite).getTime();
-
-  const baixar = async () => {
-    setBaixando(true);
-    setErro(null);
-    try {
-      await api.baixarRelatorio(dados.relatorio.url);
-    } catch (e) {
-      setErro(e);
-    } finally {
-      setBaixando(false);
-    }
-  };
+  const verificacao = estadoRepositorio(dados.repositorio.estado_revalidacao);
 
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-violet-200 bg-violet-50/40 p-4">
+      {aviso && (
+        <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-800">
+          {aviso}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-bold text-violet-800">
+          Versão {dados.numero_versao}
+          {dados.numero_versao > 1 ? " (vigente)" : ""}
+        </span>
+        <span className="text-[11px] text-gray-500">
+          Protocolo <code className="font-mono text-gray-700">{dados.protocolo}</code>
+        </span>
+      </div>
       <p className="text-xs text-gray-600">
-        Submissão final enviada{" "}
-        {autor ? (
+        Enviada{" "}
+        {nome ? (
           <>
-            por <strong className="font-semibold text-gray-900">{autor}</strong>{" "}
+            por <strong className="font-semibold text-gray-900">{nome}</strong>{" "}
           </>
         ) : null}
         em {formatarPrazo(dados.enviado_em)}
@@ -56,36 +200,65 @@ function Registro({ dados, marco, autor }: { dados: Submissao; marco: Marco; aut
           <span className="truncate">{dados.repositorio.url.replace("https://github.com/", "")}</span>
           <span className="sr-only">(abre em nova aba)</span>
         </a>
-        <button type="button" onClick={baixar} disabled={baixando} className={btnSecundario}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          {baixando ? "Baixando..." : `Relatório (PDF, ${formatarTamanho(dados.relatorio.tamanho_bytes)})`}
-        </button>
+        <BotaoRelatorio dados={dados} />
       </div>
-      <p className="text-[11px] text-gray-500">
-        Repositório confirmado como público em {formatarPrazo(dados.repositorio.validado_em)}. A equipe deve mantê-lo
-        acessível até o fim da avaliação.
-      </p>
-      {erro !== null && <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />}
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+        <span className="inline-flex items-center gap-1">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Público no envio ({formatarPrazo(dados.repositorio.validado_em)})
+        </span>
+        {verificacao && dados.repositorio.revalidado_em && (
+          <span className={`rounded-full px-2 py-0.5 font-bold ${TOM[verificacao.tom]}`}>
+            {verificacao.texto} · {formatarPrazo(dados.repositorio.revalidado_em)}
+          </span>
+        )}
+        <VerificarRepositorio dados={dados} onVerificado={onAtualizado} />
+      </div>
+
+      {dados.numero_versao > 1 && (
+        <div className="space-y-2">
+          <button
+            type="button"
+            aria-expanded={verHistorico}
+            onClick={() => setVerHistorico((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-violet-800 hover:underline cursor-pointer"
+          >
+            <History className="h-3.5 w-3.5" aria-hidden="true" />
+            {verHistorico ? "Ocultar versões anteriores" : `Ver versões anteriores (${dados.numero_versao - 1})`}
+          </button>
+          {verHistorico && <Historico equipeId={dados.equipe_id} vigenteId={dados.versao_id} autor={autor} />}
+        </div>
+      )}
+
+      {acaoReenvio}
     </div>
   );
 }
 
-/** Formulário do líder: repositório GitHub público + relatório em PDF, com confirmação. */
+/** Formulário do líder: primeiro envio ou nova versão (repositório GitHub público + PDF). */
 function Formulario({
   equipeId,
   marco,
+  atual,
   onEnviada,
+  onCancelar,
 }: {
   equipeId: string;
   marco: Marco;
+  /** Versão vigente quando é um reenvio. */
+  atual?: Submissao;
   onEnviada: (s: Submissao) => void;
+  onCancelar?: () => void;
 }) {
-  const [repo, setRepo] = useState("");
+  const reenvio = !!atual;
+  const [repo, setRepo] = useState(atual?.repositorio.url ?? "");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erroArquivo, setErroArquivo] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
+  // Mesma chave enquanto o conteúdo não muda: repetir após falha de rede não cria versão duplicada.
+  const [chave, setChave] = useState(novaChaveEnvio);
   const inputArquivo = useRef<HTMLInputElement>(null);
   const id = `final-${marco.id}`;
 
@@ -99,6 +272,7 @@ function Formulario({
     setErro(null);
     setArquivo(null);
     setErroArquivo(null);
+    setChave(novaChaveEnvio());
     if (!f) return;
     const problema = await conferirPdf(f);
     if (problema) {
@@ -114,7 +288,7 @@ function Formulario({
     setEnviando(true);
     setErro(null);
     try {
-      onEnviada(await api.enviar(equipeId, url, arquivo));
+      onEnviada(await api.enviar(equipeId, url, arquivo, { reenvio, chave }));
     } catch (e) {
       setErro(e);
       setConfirmando(false);
@@ -131,6 +305,9 @@ function Formulario({
       }}
       className="mt-4 space-y-4 rounded-2xl border border-violet-200 bg-white p-4 sm:p-5"
     >
+      {reenvio && (
+        <p className="text-sm font-bold text-gray-900">Enviar nova versão (substitui a versão {atual?.numero_versao})</p>
+      )}
       <div>
         <label htmlFor={`${id}-repo`} className={rotulo}>
           Repositório do projeto (GitHub público)
@@ -149,6 +326,7 @@ function Formulario({
           value={repo}
           onChange={(e) => {
             setRepo(e.target.value);
+            setChave(novaChaveEnvio());
             if (erroRepoServidor) setErro(null);
           }}
         />
@@ -173,6 +351,7 @@ function Formulario({
                 type="button"
                 onClick={() => {
                   setArquivo(null);
+                  setChave(novaChaveEnvio());
                   if (inputArquivo.current) inputArquivo.current.value = "";
                 }}
                 className="rounded-lg p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-800 cursor-pointer"
@@ -194,7 +373,7 @@ function Formulario({
           onChange={(e) => escolher(e.target.files?.[0])}
         />
         <p id={`${id}-pdf-ajuda`} className={`mt-1 text-xs ${erroArquivo ? "text-red-700" : "text-gray-500"}`}>
-          {erroArquivo ?? "Com pelo menos uma página e sem senha."}
+          {erroArquivo ?? (reenvio ? "Envie o relatório completo de novo, mesmo que só o repositório tenha mudado." : "Com pelo menos uma página e sem senha.")}
         </p>
       </div>
 
@@ -205,12 +384,16 @@ function Formulario({
       {confirmando ? (
         <div role="alertdialog" aria-labelledby={`${id}-conf`} className="rounded-xl border border-amber-200 bg-amber-50 p-4">
           <p id={`${id}-conf`} className="text-sm font-semibold text-amber-900">
-            A submissão final não pode ser alterada nem reenviada depois.
+            {reenvio
+              ? `Esta versão passa a ser a vigente no lugar da versão ${atual?.numero_versao}. As anteriores ficam no histórico.`
+              : "Confirma o envio da submissão final?"}
           </p>
           <p className="mt-1 text-xs text-amber-800">
             Repositório: <strong>{url}</strong>
             <br />
             Relatório: <strong>{arquivo?.name}</strong> ({arquivo ? formatarTamanho(arquivo.size) : ""})
+            <br />
+            Você pode enviar novas versões até o prazo, enquanto a avaliação técnica não começar.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={enviar} disabled={enviando} className={btnPrimario} autoFocus>
@@ -225,8 +408,13 @@ function Formulario({
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <button type="submit" disabled={!pronto} className={btnPrimario}>
-            <Upload className="h-4 w-4" aria-hidden="true" /> Enviar submissão final
+            <Upload className="h-4 w-4" aria-hidden="true" /> {reenvio ? "Enviar nova versão" : "Enviar submissão final"}
           </button>
+          {onCancelar && (
+            <button type="button" onClick={onCancelar} className={btnSecundario}>
+              Cancelar
+            </button>
+          )}
           <span className="text-xs text-gray-500">Prazo: {formatarPrazo(marco.data_limite)}</span>
         </div>
       )}
@@ -235,8 +423,8 @@ function Formulario({
 }
 
 /**
- * Conteúdo do marco FINAL no calendário (RF44, RF45). Mostra a submissão já registrada
- * (com download do relatório) ou, para o líder e dentro do prazo, o formulário de envio.
+ * Conteúdo do marco FINAL no calendário (RF44 a RF46). Mostra a versão vigente (com download,
+ * protocolo e histórico) ou, para o líder e dentro do prazo, o formulário de envio ou de nova versão.
  * `registrada` vem da lista de entregas: só busca os artefatos quando a equipe já enviou.
  */
 export function SubmissaoFinal({
@@ -253,12 +441,15 @@ export function SubmissaoFinal({
   registrada: boolean;
   podeEnviar: boolean;
   agora: number;
-  autor?: (usuarioId: string) => string | null | undefined;
+  autor?: Autor;
+  /** Chamado só no PRIMEIRO envio (a entrega do marco passa a existir). */
   onEnviada?: (s: Submissao) => void;
 }) {
   const [dados, setDados] = useState<Submissao | null | undefined>(registrada ? undefined : null);
   const [erro, setErro] = useState<unknown>(null);
   const [tentativa, setTentativa] = useState(0);
+  const [reenviando, setReenviando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     if (!registrada) return;
@@ -276,7 +467,52 @@ export function SubmissaoFinal({
     };
   }, [equipeId, registrada, tentativa]);
 
-  if (dados) return <Registro dados={dados} marco={marco} autor={autor?.(dados.enviado_por)} />;
+  const encerrado = agora > dataUtc(marco.data_limite).getTime();
+
+  if (dados) {
+    const podeReenviar = podeEnviar && !encerrado;
+    return (
+      <Registro
+        dados={dados}
+        marco={marco}
+        autor={autor}
+        aviso={aviso}
+        onAtualizado={setDados}
+        acaoReenvio={
+          podeReenviar &&
+          (reenviando ? (
+            <Formulario
+              equipeId={equipeId}
+              marco={marco}
+              atual={dados}
+              onCancelar={() => setReenviando(false)}
+              onEnviada={(s) => {
+                setDados(s);
+                setReenviando(false);
+                setAviso(`Versão ${s.numero_versao} registrada. Ela passa a ser a vigente; as anteriores ficam no histórico.`);
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 border-t border-violet-100 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setReenviando(true);
+                  setAviso(null);
+                }}
+                className={btnSecundario}
+              >
+                <Upload className="h-4 w-4" aria-hidden="true" /> Enviar nova versão
+              </button>
+              <span className="text-xs text-gray-500">
+                Possível até o prazo ({tempoAtePrazo(marco.data_limite, agora)}), enquanto a avaliação técnica não começar.
+              </span>
+            </div>
+          ))
+        }
+      />
+    );
+  }
 
   if (erro !== null) {
     return (
@@ -296,7 +532,6 @@ export function SubmissaoFinal({
     return <div className="mt-3 h-20 animate-pulse rounded-xl bg-violet-50" aria-busy="true" aria-label="Carregando submissão final" />;
   }
 
-  const encerrado = agora > dataUtc(marco.data_limite).getTime();
   if (encerrado) {
     return <p className="mt-3 text-xs font-semibold text-red-700">O prazo da submissão final terminou sem envio.</p>;
   }
@@ -316,6 +551,8 @@ export function SubmissaoFinal({
       marco={marco}
       onEnviada={(s) => {
         setDados(s);
+        // Quem mostra o aviso do primeiro envio é a tela da equipe (onEnviada).
+        if (!onEnviada) setAviso("Submissão final registrada (versão 1).");
         onEnviada?.(s);
       }}
     />
