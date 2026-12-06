@@ -7,6 +7,7 @@ import { ArrowLeft, CalendarDays, Users } from "lucide-react";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { dataHora } from "@/components/mentores/ui";
 import { AcompanhamentoEquipe } from "@/components/mentoria/AcompanhamentoEquipe";
+import { FeedbacksMentoria } from "@/components/mentoria/FeedbacksMentoria";
 import { EstadoVazio } from "@/components/mentoria/CalendarioMarcos";
 import { hackathons as hackathonsApi, type HackathonResponse } from "@/lib/api";
 import { mentoria, type EquipeAcompanhada } from "@/lib/api-mentores";
@@ -121,11 +122,19 @@ export default function MentorEquipePage() {
                 Quando a mentoria é encerrada ou passa para outro mentor, as entregas da equipe deixam de aparecer para você.
               </EstadoVazio>
             ) : (
-              <AcompanhamentoEquipe
-                equipeId={a.equipe_id}
-                hackathonId={a.hackathon_id}
-                textoSemAcesso="Sua conta não tem acesso às entregas desta equipe agora. Isso acontece quando a mentoria foi trocada ou encerrada há pouco. Volte para minhas equipes e abra a equipe de novo."
-              />
+              <div className="space-y-6">
+                <FeedbacksMentoria
+                  equipeId={a.equipe_id}
+                  hackathonId={a.hackathon_id}
+                  podeEscrever
+                  nomeUsuario={user.nome}
+                />
+                <AcompanhamentoEquipe
+                  equipeId={a.equipe_id}
+                  hackathonId={a.hackathon_id}
+                  textoSemAcesso="Sua conta não tem acesso às entregas desta equipe agora. Isso acontece quando a mentoria foi trocada ou encerrada há pouco. Volte para minhas equipes e abra a equipe de novo."
+                />
+              </div>
             )}
           </div>
         </>

@@ -19,6 +19,7 @@ import {
 } from "@/lib/api-mentoria";
 import { BarraProgresso, CalendarioMarcos, EstadoVazio, useAgora, progressoEntregas } from "./CalendarioMarcos";
 import { SubmissaoFinal } from "./SubmissaoFinal";
+import { FeedbacksMentoria } from "./FeedbacksMentoria";
 
 const LIMITE_DESCRICAO = 20000;
 
@@ -244,6 +245,7 @@ export function MentoriaEquipe({ painel }: { painel: PainelEquipeNormalizado }) 
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-6">
       <section
         aria-labelledby="titulo-calendario"
         className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6"
@@ -309,6 +311,17 @@ export function MentoriaEquipe({ painel }: { painel: PainelEquipeNormalizado }) 
           <CalendarioMarcos agora={agora} marcos={marcos} entregas={porMarco} acao={acao} autor={(id) => nomes.get(id)} />
         )}
       </section>
+
+      {homologada && !semAcesso && (
+        <FeedbacksMentoria
+          key={painel.equipe_id}
+          equipeId={painel.equipe_id}
+          hackathonId={painel.hackathon_id}
+          podeEscrever={false}
+          marcos={marcos ?? []}
+        />
+      )}
+      </div>
 
       <aside className="space-y-4">
         {progresso && progresso.total > 0 && (
