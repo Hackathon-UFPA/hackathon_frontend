@@ -54,6 +54,7 @@ function destinoPorPapel(papel: PapelUsuario) {
   }
   if (papel === "PARTICIPANTE") return "/equipe";
   if (papel === "MENTOR") return "/mentor";
+  if (papel === "COMITE_TECNICO") return "/comite-tecnico";
   return "/";
 }
 

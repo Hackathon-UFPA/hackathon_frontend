@@ -8,25 +8,35 @@ import {
   ApiError,
   formatarDataBrasilia,
   hackathons as hackathonsApi,
+  type FaseRubrica,
   type HackathonResponse,
 } from "@/lib/api";
 import {
   CRITERIOS_MINIMOS_RN10,
   ehNaoEncontrado,
   formatarDecimal,
-  rubricaApi,
   somaPesos,
   type CriterioRubricaIn,
   type RubricaRascunhoResp,
 } from "@/lib/api-avaliacao";
+import { rubricaPorFase } from "@/lib/api-comite-tecnico";
+import { resultadoAdmin } from "@/lib/api-resultado";
 import { useSession } from "@/lib/useSession";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 
 /**
- * Montagem e publicação da rubrica científica (RF16, RF17, RN09, RN10).
- * Somente Organizador ou DEV. O rascunho pode ficar incompleto; a publicação exige
- * soma dos pesos = 100% e os critérios mínimos da RN10, e só uma vez (depois é imutável).
+ * Montagem e publicação das rubricas da edição (RF16, RF17, RN09, RN10, BE-S5-08).
+ * Cada edição tem duas rubricas independentes: PROPOSTA (avaliação científica) e
+ * PROJETO_FINAL (avaliação técnica). Somente Organizador ou DEV. O rascunho pode ficar
+ * incompleto; a publicação exige soma dos pesos = 100% e os critérios mínimos da RN10, e só
+ * uma vez (depois é imutável). Janela: PROPOSTA antes do início das inscrições; PROJETO_FINAL
+ * antes da homologação do resultado científico.
  */
+
+const FASES: { valor: FaseRubrica; rotulo: string }[] = [
+  { valor: "PROPOSTA", rotulo: "Proposta científica" },
+  { valor: "PROJETO_FINAL", rotulo: "Projeto final (Comitê Técnico)" },
+];
 
 type Linha = {
   chave: string;
@@ -113,9 +123,9 @@ function problemasLocais(linhas: Linha[]): string[] {
   return p;
 }
 
-/** Rascunho da rubrica; null quando a edição ainda não tem rubrica (404). */
-const buscarRubrica = (hackathonId: string) =>
-  rubricaApi.rascunho(hackathonId).catch((e) => {
+/** Rascunho da rubrica da fase; null quando a edição ainda não tem rubrica nela (404). */
+const buscarRubrica = (hackathonId: string, fase: FaseRubrica) =>
+  rubricaPorFase.rascunho(hackathonId, fase).catch((e: unknown) => {
     if (ehNaoEncontrado(e)) return null;
     throw e;
   });
@@ -126,6 +136,11 @@ function ConteudoRubrica() {
 
   const [edicoes, setEdicoes] = useState<HackathonResponse[]>([]);
   const [hackathonId, setHackathonId] = useState("");
+  const [fase, setFase] = useState<FaseRubrica>(() =>
+    searchParams.get("fase") === "PROJETO_FINAL" ? "PROJETO_FINAL" : "PROPOSTA"
+  );
+  // Só para PROJETO_FINAL: a publicação fecha quando o resultado científico é homologado.
+  const [resultadoHomologado, setResultadoHomologado] = useState(false);
   const [rubrica, setRubrica] = useState<RubricaRascunhoResp | null>(null);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [alterado, setAlterado] = useState(false);
@@ -167,15 +182,31 @@ function ConteudoRubrica() {
   // Quem troca de edição liga o "carregando"; o efeito só altera estado nos callbacks.
   useEffect(() => {
     if (!hackathonId) return;
-    buscarRubrica(hackathonId)
-      .then(aplicar)
-      .catch(setErro)
-      .finally(() => setCarregando(false));
-  }, [hackathonId]);
+    let vivo = true;
+    Promise.all([
+      buscarRubrica(hackathonId, fase),
+      fase === "PROJETO_FINAL"
+        ? resultadoAdmin
+            .consultar(hackathonId)
+            .then((r) => !!r.homologado)
+            .catch(() => false)
+        : Promise.resolve(false),
+    ])
+      .then(([r, homologado]) => {
+        if (!vivo) return;
+        aplicar(r);
+        setResultadoHomologado(homologado);
+      })
+      .catch((e: unknown) => vivo && setErro(e))
+      .finally(() => vivo && setCarregando(false));
+    return () => {
+      vivo = false;
+    };
+  }, [hackathonId, fase]);
 
   const carregar = async () => {
     try {
-      aplicar(await buscarRubrica(hackathonId));
+      aplicar(await buscarRubrica(hackathonId, fase));
     } catch (e) {
       setErro(e);
     }
@@ -217,6 +248,15 @@ function ConteudoRubrica() {
     setErro(null);
   };
 
+  const trocarFase = (f: FaseRubrica) => {
+    if (f === fase) return;
+    if (alterado && !window.confirm("Há alterações não salvas. Trocar de rubrica mesmo assim?")) return;
+    setCarregando(true);
+    setFase(f);
+    setMensagem(null);
+    setErro(null);
+  };
+
   const salvar = async () => {
     if (locais.length) {
       setErro("Corrija os problemas indicados na lista antes de salvar.");
@@ -226,7 +266,7 @@ function ConteudoRubrica() {
     setMensagem(null);
     setErro(null);
     try {
-      const r = await rubricaApi.salvar(hackathonId, paraPayload(linhas));
+      const r = await rubricaPorFase.salvar(hackathonId, fase, paraPayload(linhas));
       setRubrica(r);
       setLinhas(paraLinhas(r));
       setAlterado(false);
@@ -249,7 +289,7 @@ function ConteudoRubrica() {
     setMensagem(null);
     setErro(null);
     try {
-      await rubricaApi.publicar(hackathonId);
+      await rubricaPorFase.publicar(hackathonId, fase);
       setMensagem("Rubrica publicada. A partir de agora ela não pode ser alterada.");
       await carregar();
     } catch (e) {
@@ -277,11 +317,33 @@ function ConteudoRubrica() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 mb-1">Rubrica de Avaliação</h1>
           <p className="text-xs text-gray-600">
-            Monte os critérios da avaliação científica das propostas. O rascunho pode ficar incompleto; para
-            publicar, a soma dos pesos precisa dar <strong className="text-emerald-700">100%</strong> e os
-            critérios mínimos ({CRITERIOS_MINIMOS_RN10.join(", ")}) precisam existir. A publicação é única e
-            deve ocorrer antes do início das inscrições.
+            {fase === "PROPOSTA"
+              ? "Monte os critérios da avaliação científica das propostas."
+              : "Monte os critérios da avaliação técnica dos projetos finais, usada pelo Comitê Técnico."}{" "}
+            O rascunho pode ficar incompleto; para publicar, a soma dos pesos precisa dar{" "}
+            <strong className="text-emerald-700">100%</strong> e os critérios mínimos (
+            {CRITERIOS_MINIMOS_RN10.join(", ")}) precisam existir. A publicação é única e deve ocorrer{" "}
+            {fase === "PROPOSTA"
+              ? "antes do início das inscrições."
+              : "antes da homologação do resultado científico, para as equipes aprovadas conhecerem os critérios."}
           </p>
+        </div>
+
+        <div role="tablist" aria-label="Rubrica" className="inline-flex flex-wrap rounded-xl border border-gray-200 bg-gray-50 p-1 text-xs font-semibold">
+          {FASES.map((f) => (
+            <button
+              key={f.valor}
+              type="button"
+              role="tab"
+              aria-selected={fase === f.valor}
+              onClick={() => trocarFase(f.valor)}
+              className={`rounded-lg px-3 py-1.5 cursor-pointer ${
+                fase === f.valor ? "bg-white text-emerald-800 shadow-sm" : "text-gray-600"
+              }`}
+            >
+              {f.rotulo}
+            </button>
+          ))}
         </div>
 
         {mensagem && (
@@ -393,10 +455,16 @@ function ConteudoRubrica() {
             {publicada && (
               <p className="text-xs text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3">
                 Rubrica publicada: não pode mais ser alterada (RN09). Ela já aparece para as equipes e é usada
-                pelos avaliadores.
+                pelos avaliadores{fase === "PROJETO_FINAL" ? " do Comitê Técnico" : ""}.
               </p>
             )}
-            {!publicada && inscricoesIniciadas && (
+            {!publicada && fase === "PROJETO_FINAL" && resultadoHomologado && (
+              <p className="text-xs text-red-700 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
+                O resultado científico desta edição já foi homologado: a API recusa a publicação da rubrica do
+                projeto final (409). Sem ela, o Comitê Técnico não consegue avaliar.
+              </p>
+            )}
+            {!publicada && fase === "PROPOSTA" && inscricoesIniciadas && (
               <p className="text-xs text-red-700 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
                 As inscrições desta edição já começaram: a API recusa a publicação (409). Ajuste a data de início
                 das inscrições em Gestão da Edição, se for o caso.
