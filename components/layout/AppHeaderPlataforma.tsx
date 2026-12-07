@@ -7,6 +7,7 @@ const ROTAS_COM_SIDEBAR = [
   "/equipe",
   "/proposta",
   "/avaliador",
+  "/comite-tecnico",
   "/admin",
   "/mentor",
   "/perfil",
