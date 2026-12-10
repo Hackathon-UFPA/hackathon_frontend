@@ -33,6 +33,8 @@ import { ResultadoCientifico } from "@/components/modulo-d/ResultadoCientifico";
 import { ComposicaoEquipe } from "@/components/modulo-c/ComposicaoEquipe";
 import { MentorEquipe } from "@/components/modulo-c/MentorEquipe";
 import { MentoriaEquipe } from "@/components/mentoria/MentoriaEquipe";
+import { ChatMentoria } from "@/components/mentoria/ChatMentoria";
+
 
 type AbaPainel =
   | "visao-geral"
@@ -40,7 +42,8 @@ type AbaPainel =
   | "convites-conta"
   | "proposta"
   | "resultado"
-  | "mentoria";
+  | "mentoria"
+  | "chat";
 
 const ABAS_VALIDAS: AbaPainel[] = [
   "visao-geral",
@@ -49,6 +52,7 @@ const ABAS_VALIDAS: AbaPainel[] = [
   "proposta",
   "resultado",
   "mentoria",
+  "chat",
 ];
 
 function FundoPadrao() {
@@ -927,6 +931,14 @@ function ConteudoPainelEquipe() {
             Selecione ou crie uma equipe para acompanhar a mentoria e as entregas.
           </div>
         ))}
+        {abaAtiva === "chat" && painel && (
+    <ChatMentoria
+  key={painel.equipe_id}
+  equipeId={painel.equipe_id}
+  hackathonId={painel.hackathon_id}
+  tituloEquipe={painel.nome}
+/>
+  )}
     </div>
   );
 }

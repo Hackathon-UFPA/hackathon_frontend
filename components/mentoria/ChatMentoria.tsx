@@ -1,9 +1,7 @@
 "use client";
 
 // Chat privado equipe–mentor (BE-S6-05).
-// - Equipe e mentor veem apenas a conversa da própria equipe.
-// - O autor é definido pelo JWT; mensagens são imutáveis.
-// - O envio usa Idempotency-Key para evitar duplicação após falha de rede.
+// As mensagens são organizadas visualmente pelos marcos da edição.
 
 import {
   useCallback,
@@ -14,26 +12,172 @@ import {
 } from "react";
 import { MessageCircle, Send } from "lucide-react";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
-import { ApiError, formatarDataBrasilia } from "@/lib/api";
+import { formatarDataBrasilia } from "@/lib/api";
 import {
   chatMentoria,
   erroTextoMensagem,
   LIMITE_TEXTO_MENSAGEM,
-  novaChaveMensagem,
+  type MarcoChat,
   type MensagemChat,
 } from "@/lib/api-chat-mentoria";
 
 const INTERVALO_POLLING_MS = 20_000;
 const LIMITE_POR_PAGINA = 50;
 
+const CORES_AVATAR = [
+  "bg-emerald-100 text-emerald-800",
+  "bg-sky-100 text-sky-800",
+  "bg-amber-100 text-amber-800",
+  "bg-violet-100 text-violet-800",
+  "bg-rose-100 text-rose-800",
+];
+
+function iniciais(nome: string | null) {
+  if (!nome) return "?";
+  return nome
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
+function corDoNome(nome: string | null) {
+  const base = nome ?? "";
+  let soma = 0;
+  for (let i = 0; i < base.length; i++) soma += base.charCodeAt(i);
+  return CORES_AVATAR[soma % CORES_AVATAR.length];
+}
+
+function AvatarChat({ nome }: { nome: string | null }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${corDoNome(nome)}`}
+    >
+      {iniciais(nome)}
+    </span>
+  );
+}
+
+function extrairMensagens(resposta: unknown): MensagemChat[] {
+  if (Array.isArray(resposta)) return resposta as MensagemChat[];
+
+  if (resposta && typeof resposta === "object") {
+    const dados = resposta as Record<string, unknown>;
+
+    if (Array.isArray(dados.mensagens)) {
+      return dados.mensagens as MensagemChat[];
+    }
+    if (Array.isArray(dados.results)) {
+      return dados.results as MensagemChat[];
+    }
+    if (Array.isArray(dados.data)) {
+      return dados.data as MensagemChat[];
+    }
+  }
+
+  return [];
+}
+
+function agruparPorMarco(
+  mensagens: MensagemChat[],
+  marcos: MarcoChat[]
+): { titulo: string; mensagens: MensagemChat[] }[] {
+  if (!marcos.length) {
+    return [{ titulo: "Conversa", mensagens }];
+  }
+
+  const ordenados = [...marcos].sort(
+    (a, b) =>
+      new Date(a.data_limite).getTime() -
+      new Date(b.data_limite).getTime()
+  );
+
+  const grupos = ordenados.map((marco) => ({
+    titulo: marco.titulo,
+    limite: new Date(marco.data_limite).getTime(),
+    mensagens: [] as MensagemChat[],
+  }));
+
+  const restantes: MensagemChat[] = [];
+
+  for (const mensagem of mensagens) {
+    const data = new Date(mensagem.criado_em).getTime();
+    const grupo = grupos.find((g) => data <= g.limite);
+
+    if (grupo) {
+      grupo.mensagens.push(mensagem);
+    } else {
+      restantes.push(mensagem);
+    }
+  }
+
+  const resultado = grupos
+    .filter((g) => g.mensagens.length > 0)
+    .map((g) => ({ titulo: g.titulo, mensagens: g.mensagens }));
+
+  if (restantes.length) {
+    resultado.push({
+      titulo: "Depois do último marco",
+      mensagens: restantes,
+    });
+  }
+
+  return resultado;
+}
+
+function BalaoMensagem({ m }: { m: MensagemChat }) {
+  const papel = (m as { autor_papel?: string }).autor_papel;
+  const ehMentor = papel === "MENTOR";
+
+  return (
+    <div
+      className={`flex items-end gap-2 ${
+        m.minha ? "flex-row-reverse" : "flex-row"
+      }`}
+    >
+      {!m.minha && <AvatarChat nome={m.autor_nome} />}
+
+      <div
+        className={`max-w-[80%] rounded-2xl border p-3 shadow-sm ${
+          m.minha
+            ? "rounded-br-md border-emerald-200 bg-emerald-50"
+            : "rounded-bl-md border-gray-200 bg-white"
+        }`}
+      >
+        <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-gray-800">
+          {m.autor_nome ?? "Participante"}
+          {ehMentor && (
+            <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              Mentor
+            </span>
+          )}
+        </p>
+
+        <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-gray-700">
+          {m.conteudo}
+        </p>
+
+        <p className="mt-1 text-[11px] text-gray-500">
+          {formatarDataBrasilia(m.criado_em)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function ChatMentoria({
   equipeId,
+  hackathonId,
   tituloEquipe,
 }: {
   equipeId: string;
+  hackathonId?: string;
   tituloEquipe?: string | null;
 }) {
   const [mensagens, setMensagens] = useState<MensagemChat[]>([]);
+  const [marcos, setMarcos] = useState<MarcoChat[]>([]);
   const [texto, setTexto] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [carregandoAnteriores, setCarregandoAnteriores] = useState(false);
@@ -50,47 +194,59 @@ export function ChatMentoria({
     setErro(null);
 
     try {
-      const pagina = await chatMentoria.listar(equipeId, {
+      const resposta = await chatMentoria.listar(equipeId, {
         limite: LIMITE_POR_PAGINA,
       });
 
-      setMensagens(pagina.mensagens);
-      ultimoSeqRef.current =
-        pagina.ultimo_seq ?? pagina.mensagens.at(-1)?.seq ?? null;
+      const lista = extrairMensagens(resposta);
+
+      setMensagens(lista);
+      ultimoSeqRef.current = lista.at(-1)?.seq ?? null;
 
       const naoLidas = await chatMentoria.naoLidas(equipeId);
-      setNaoLidas(naoLidas.nao_lidas);
+      setNaoLidas(naoLidas?.nao_lidas ?? 0);
+
+      if (hackathonId) {
+        try {
+          const listaMarcos = await chatMentoria.marcos(hackathonId);
+          setMarcos(Array.isArray(listaMarcos) ? listaMarcos : []);
+        } catch {
+          setMarcos([]);
+        }
+      }
     } catch (e) {
       setErro(e);
     } finally {
       setCarregando(false);
     }
-  }, [equipeId]);
+  }, [equipeId, hackathonId]);
 
   const carregarNovas = useCallback(async () => {
     if (ultimoSeqRef.current === null) return;
+    if (document.visibilityState === "hidden") return;
 
     try {
-      const pagina = await chatMentoria.listar(equipeId, {
+      const resposta = await chatMentoria.listar(equipeId, {
         limite: LIMITE_POR_PAGINA,
         depoisde: ultimoSeqRef.current,
       });
 
-      if (!pagina.mensagens.length) return;
+      const lista = extrairMensagens(resposta);
+
+      if (!lista.length) return;
 
       setMensagens((atual) => {
-        const ids = new Set(atual.map((m) => m.id));
-        const novas = pagina.mensagens.filter((m) => !ids.has(m.id));
+        const seqs = new Set(atual.map((m) => m.seq));
+        const novas = lista.filter((m) => !seqs.has(m.seq));
         return [...atual, ...novas];
       });
 
-      ultimoSeqRef.current =
-        pagina.ultimo_seq ?? pagina.mensagens.at(-1)?.seq ?? ultimoSeqRef.current;
+      ultimoSeqRef.current = lista.at(-1)?.seq ?? ultimoSeqRef.current;
 
       const naoLidas = await chatMentoria.naoLidas(equipeId);
-      setNaoLidas(naoLidas.nao_lidas);
+      setNaoLidas(naoLidas?.nao_lidas ?? 0);
     } catch {
-      // Falha silenciosa no polling; a próxima consulta tenta novamente.
+      // Falha silenciosa no polling.
     }
   }, [equipeId]);
 
@@ -121,12 +277,18 @@ export function ChatMentoria({
     setCarregandoAnteriores(true);
 
     try {
-      const pagina = await chatMentoria.listar(equipeId, {
+      const resposta = await chatMentoria.listar(equipeId, {
         limite: LIMITE_POR_PAGINA,
         antesde: primeira.seq,
       });
 
-      setMensagens((atual) => [...pagina.mensagens, ...atual]);
+      const lista = extrairMensagens(resposta);
+
+      setMensagens((atual) => {
+        const seqs = new Set(atual.map((m) => m.seq));
+        const anteriores = lista.filter((m) => !seqs.has(m.seq));
+        return [...anteriores, ...atual];
+      });
     } catch (e) {
       setErro(e);
     } finally {
@@ -148,14 +310,10 @@ export function ChatMentoria({
     setAviso(null);
 
     try {
-      const mensagem = await chatMentoria.enviar(
-        equipeId,
-        texto,
-        novaChaveMensagem()
-      );
+      const mensagem = await chatMentoria.enviar(equipeId, texto);
 
       setMensagens((atual) => {
-        if (atual.some((m) => m.id === mensagem.id)) return atual;
+        if (atual.some((m) => m.seq === mensagem.seq)) return atual;
         return [...atual, mensagem];
       });
 
@@ -182,6 +340,7 @@ export function ChatMentoria({
   };
 
   const problema = erroTextoMensagem(texto);
+  const grupos = agruparPorMarco(mensagens, marcos);
 
   return (
     <section
@@ -235,11 +394,30 @@ export function ChatMentoria({
 
       <div className="flex h-96 flex-col gap-3 overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-4">
         {carregando ? (
-          <p className="text-sm text-emerald-700">Carregando conversa...</p>
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className={`h-14 w-3/5 animate-pulse rounded-2xl bg-gray-200 ${
+                  i === 1 ? "ml-auto" : ""
+                }`}
+              />
+            ))}
+          </div>
         ) : mensagens.length === 0 ? (
-          <p className="text-sm text-gray-500">
-            Nenhuma mensagem ainda. Envie a primeira para começar a conversa.
-          </p>
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <MessageCircle
+              className="h-10 w-10 text-emerald-300"
+              aria-hidden="true"
+            />
+            <p className="mt-2 text-sm font-semibold text-gray-700">
+              Nenhuma mensagem ainda
+            </p>
+            <p className="mt-1 max-w-sm text-xs text-gray-500">
+              Comece a conversa com o mentor. As mensagens aparecem aqui
+              separadas por marco.
+            </p>
+          </div>
         ) : (
           <>
             {mensagens.length >= LIMITE_POR_PAGINA && (
@@ -255,20 +433,19 @@ export function ChatMentoria({
               </button>
             )}
 
-            {mensagens.map((m) => (
-              <div
-                key={m.id}
-                className="max-w-[85%] rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"
-              >
-                <p className="text-xs font-semibold text-gray-800">
-                  {m.autor_nome ?? "Participante"}
-                </p>
-                <p className="mt-1 whitespace-pre-line text-sm text-gray-700">
-                  {m.texto}
-                </p>
-                <p className="mt-1 text-[11px] text-gray-500">
-                  {formatarDataBrasilia(m.criado_em)}
-                </p>
+            {grupos.map((grupo) => (
+              <div key={grupo.titulo} className="space-y-3">
+                <div className="flex items-center gap-2 py-1">
+                  <span className="h-px flex-1 bg-gray-200" />
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                    {grupo.titulo}
+                  </span>
+                  <span className="h-px flex-1 bg-gray-200" />
+                </div>
+
+                {grupo.mensagens.map((m) => (
+                  <BalaoMensagem key={m.seq} m={m} />
+                ))}
               </div>
             ))}
 
