@@ -176,6 +176,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         icone: ClipboardCheck,
         papeis: ["ORGANIZADOR", "DEV"],
       },
+      {
+        href: "/admin/nota-final",
+        titulo: "Nota final e ranking",
+        descricao: "Pesos, ranking e divulgação",
+        icone: Trophy,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
     ],
   },
   {
