@@ -14,6 +14,7 @@ import { mentoria, type EquipeAcompanhada } from "@/lib/api-mentores";
 import { painelMentor, type DetalheEquipeNoPainel } from "@/lib/api-painel-mentor";
 import { labelFuncao } from "@/components/modulo-c/StatusBadges";
 import { useSession } from "@/lib/useSession";
+import { ChatMentoria } from "@/components/mentoria/ChatMentoria";
 
 /** Mentor: marcos e entregas de uma equipe que ele acompanha (RF39, RF40). */
 export default function MentorEquipePage() {
@@ -123,18 +124,24 @@ export default function MentorEquipePage() {
               </EstadoVazio>
             ) : (
               <div className="space-y-6">
-                <FeedbacksMentoria
-                  equipeId={a.equipe_id}
-                  hackathonId={a.hackathon_id}
-                  podeEscrever
-                  nomeUsuario={user.nome}
-                />
-                <AcompanhamentoEquipe
-                  equipeId={a.equipe_id}
-                  hackathonId={a.hackathon_id}
-                  textoSemAcesso="Sua conta não tem acesso às entregas desta equipe agora. Isso acontece quando a mentoria foi trocada ou encerrada há pouco. Volte para minhas equipes e abra a equipe de novo."
-                />
-              </div>
+  <FeedbacksMentoria
+    equipeId={a.equipe_id}
+    hackathonId={a.hackathon_id}
+    podeEscrever
+    nomeUsuario={user.nome}
+  />
+  <AcompanhamentoEquipe
+    equipeId={a.equipe_id}
+    hackathonId={a.hackathon_id}
+    textoSemAcesso="Sua conta não tem acesso às entregas desta equipe agora. Isso acontece quando a mentoria foi trocada ou encerrada há pouco. Volte para minhas equipes e abra a equipe de novo."
+  />
+  <ChatMentoria
+  key={a.equipe_id}
+  equipeId={a.equipe_id}
+  hackathonId={a.hackathon_id}
+  tituloEquipe={item.equipe_nome}
+/>
+</div>
             )}
           </div>
         </>
