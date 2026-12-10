@@ -6,6 +6,7 @@
 // Se `request` passar a ser exportado, troque `chamar` por ele.
 
 import { API_URL, ApiError, clearSession, getToken, type ParecerEquipe } from "./api";
+import { irParaLogin } from "./sessao";
 
 /* ───────────────────────────── Tipos do contrato ───────────────────────────── */
 
@@ -122,9 +123,7 @@ async function chamar<T>(
   if (!res.ok) {
     if (res.status === 401 && auth) {
       clearSession();
-      if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-        window.location.href = "/login";
-      }
+      irParaLogin("sessao");
     }
     const detail = (data as { detail?: unknown } | null)?.detail;
     let mensagem = "Erro inesperado. Tente novamente.";

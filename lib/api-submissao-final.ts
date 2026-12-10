@@ -8,6 +8,7 @@
 // Cada envio aceito vira uma versão imutável; a última é a vigente.
 
 import { API_URL, ApiError, clearSession, getToken, request } from "./api";
+import { irParaLogin } from "./sessao";
 
 /* ───────────────────────────── Tipos do contrato ───────────────────────────── */
 
@@ -131,9 +132,7 @@ async function falha(res: Response): Promise<ApiError> {
   }
   if (res.status === 401) {
     clearSession();
-    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-      window.location.href = "/login";
-    }
+    irParaLogin("sessao");
   }
   const retry = Number(res.headers.get("Retry-After"));
   const retryAfter = Number.isFinite(retry) && retry > 0 ? retry : undefined;

@@ -12,11 +12,14 @@ import {
   UsuarioMe,
 } from "@/lib/api";
 import { EditorProposta } from "@/components/modulo-d/EditorProposta";
+import { useSession } from "@/lib/useSession";
 
 function ConteudoPaginaProposta() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const equipeIdUrl = searchParams.get("equipe_id") || "";
+  // SES-02: sem sessão vai para o login e volta para esta mesma proposta.
+  const { pronto } = useSession(["PARTICIPANTE"]);
 
   const [usuario, setUsuario] = useState<UsuarioMe | null>(null);
   const [minhasEquipes, setMinhasEquipes] = useState<MinhaEquipeResumo[]>([]);
@@ -90,8 +93,8 @@ function ConteudoPaginaProposta() {
   }, []);
 
   useEffect(() => {
-    carregarBase();
-  }, [carregarBase]);
+    if (pronto) carregarBase();
+  }, [pronto, carregarBase]);
 
   useEffect(() => {
     if (equipeSelecionadaId) {

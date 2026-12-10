@@ -29,6 +29,13 @@ import {
 } from "@/lib/api-comite-tecnico";
 import { estadoRepositorio, formatarTamanho } from "@/lib/api-submissao-final";
 import { useSession } from "@/lib/useSession";
+import {
+  apagarRascunhoLocal,
+  copiaLocalMaisNova,
+  lerRascunhoLocal,
+  mesmoConteudo,
+  salvarRascunhoLocal,
+} from "@/lib/rascunhoLocal";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 
 /**
@@ -46,6 +53,11 @@ const TOM_REPO: Record<"ok" | "alerta" | "neutro", string> = {
   alerta: "bg-red-100 text-red-800",
   neutro: "bg-gray-100 text-gray-700",
 };
+
+/** O que fica guardado no navegador enquanto a avaliação não é salva no servidor (SES-03). */
+type CopiaAvaliacao = { notas: Record<string, string>; parecer: string; classificacao: ClassificacaoProjetoFinal | "" };
+const chaveCopia = (id: string) => `avaliacao-tecnica:${id}`;
+const paraComparar = (c: CopiaAvaliacao) => ({ ...c, notas: JSON.stringify(c.notas, Object.keys(c.notas).sort()) });
 
 async function buscarTudo(id: string) {
   const projeto = await comiteTecnicoApi.projeto(id);
@@ -76,6 +88,7 @@ export default function AvaliarProjetoFinalPage({ params }: { params: Promise<{ 
   const [parecer, setParecer] = useState("");
   const [classificacao, setClassificacao] = useState<ClassificacaoProjetoFinal | "">("");
   const [alterado, setAlterado] = useState(false);
+  const [copiaRestaurada, setCopiaRestaurada] = useState(false);
 
   const [carregando, setCarregando] = useState(true);
   const [naoEncontrado, setNaoEncontrado] = useState(false);
@@ -101,6 +114,30 @@ export default function AvaliarProjetoFinalPage({ params }: { params: Promise<{ 
         setRubrica(r);
         setTema(t);
         aplicarAvaliacao(a);
+        if (a?.status === "ENVIADA") {
+          apagarRascunhoLocal(chaveCopia(id));
+          return;
+        }
+        // SES-03: a sessão venceu antes de salvar? Traz de volta o que estava digitado.
+        const copia = lerRascunhoLocal<CopiaAvaliacao>(chaveCopia(id));
+        const doServidor: CopiaAvaliacao = {
+          notas: notasParaCampos(a?.notas),
+          parecer: a?.parecer ?? "",
+          classificacao: a?.classificacao ?? "",
+        };
+        if (
+          copia &&
+          !mesmoConteudo(paraComparar(copia.dados), paraComparar(doServidor), ["notas", "parecer", "classificacao"]) &&
+          copiaLocalMaisNova(copia.salvo_em, a?.atualizado_em)
+        ) {
+          setNotas(copia.dados.notas);
+          setParecer(copia.dados.parecer);
+          setClassificacao(copia.dados.classificacao);
+          setAlterado(true);
+          setCopiaRestaurada(true);
+        } else {
+          apagarRascunhoLocal(chaveCopia(id));
+        }
       })
       .catch((e: unknown) => {
         if (ehNaoEncontrado(e)) setNaoEncontrado(true);
@@ -108,6 +145,12 @@ export default function AvaliarProjetoFinalPage({ params }: { params: Promise<{ 
       })
       .finally(() => setCarregando(false));
   }, [pronto, id]);
+
+  // Guarda cada alteração ainda não salva; "Salvar rascunho" e o envio apagam a cópia.
+  useEffect(() => {
+    if (!alterado || avaliacao?.status === "ENVIADA") return;
+    salvarRascunhoLocal<CopiaAvaliacao>(chaveCopia(id), { notas, parecer, classificacao });
+  }, [alterado, avaliacao?.status, id, notas, parecer, classificacao]);
 
   // Aviso do navegador ao sair com alterações não salvas.
   useEffect(() => {
@@ -157,6 +200,8 @@ export default function AvaliarProjetoFinalPage({ params }: { params: Promise<{ 
     setErro(null);
     try {
       aplicarAvaliacao(await comiteTecnicoApi.salvarRascunho(id, montarPayload(criterios, notas, parecer, classificacao)));
+      apagarRascunhoLocal(chaveCopia(id));
+      setCopiaRestaurada(false);
       setAntesDoPrazo(false);
       setMensagem("Rascunho salvo.");
     } catch (e) {
@@ -183,6 +228,8 @@ export default function AvaliarProjetoFinalPage({ params }: { params: Promise<{ 
     setErro(null);
     try {
       aplicarAvaliacao(await comiteTecnicoApi.enviar(id, montarPayload(criterios, notas, parecer, classificacao)));
+      apagarRascunhoLocal(chaveCopia(id));
+      setCopiaRestaurada(false);
       setAntesDoPrazo(false);
       setMensagem("Avaliação enviada.");
     } catch (e) {
@@ -222,6 +269,12 @@ export default function AvaliarProjetoFinalPage({ params }: { params: Promise<{ 
         {mensagem && (
           <div role="status" className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-700 text-xs">
             {mensagem}
+          </div>
+        )}
+        {copiaRestaurada && (
+          <div role="status" className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-800 text-xs">
+            Recuperamos notas e parecer que você digitou neste navegador e ainda não estavam salvos. Confira e clique
+            em <strong>Salvar rascunho</strong> para guardar no servidor.
           </div>
         )}
 

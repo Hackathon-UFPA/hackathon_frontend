@@ -11,6 +11,7 @@ import AppSidebar from "./AppSidebar";
 import type { PapelUsuario } from "@/lib/api";
 import NotificacoesSino from "@/components/notificacoes/NotificacoesSino";
 import AlternarTema from "@/components/layout/AlternarTema";
+import AvisoConfirmacaoEmail from "@/components/sessao/AvisoConfirmacaoEmail";
 
 type AppShellProps = {
   children: ReactNode;
@@ -126,7 +127,10 @@ export default function AppShell({
             </div>
           </header>
 
-          <main className="p-4 sm:p-6">{children}</main>
+          <main className="p-4 sm:p-6">
+            <AvisoConfirmacaoEmail />
+            {children}
+          </main>
         </div>
       </div>
     </div>

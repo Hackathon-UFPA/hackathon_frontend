@@ -14,6 +14,7 @@ import {
   type RecomendacaoAvaliacao,
   type TemaItem,
 } from "./api";
+import { irParaLogin } from "./sessao";
 
 /* ───────────────────────────── Núcleo HTTP (wrapper fino) ───────────────────────────── */
 
@@ -48,11 +49,7 @@ async function http<T>(path: string, { method = "GET", body }: Opts = {}): Promi
   if (!res.ok) {
     if (res.status === 401) {
       clearSession();
-      if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-        // Mesmo comportamento do núcleo de lib/api.ts (fora de componente, sem router).
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.href = "/login";
-      }
+      irParaLogin("sessao");
     }
     throw paraApiError(res.status, data);
   }

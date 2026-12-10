@@ -14,6 +14,7 @@ import {
 } from "@/lib/api-participante";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { IconeNotificacao } from "./visual";
+import { useAtualizacaoPeriodica } from "@/lib/useAtualizacaoPeriodica";
 
 const MAX_NA_LISTA = 6;
 const INTERVALO_MS = 60_000;
@@ -67,17 +68,19 @@ export default function NotificacoesSino() {
 
   useEffect(() => {
     const inicial = window.setTimeout(contar, 0);
-    const t = window.setInterval(contar, INTERVALO_MS);
     const aoAlterar = () => void contar();
     window.addEventListener(EVENTO_NOTIFICACOES_ALTERADAS, aoAlterar);
-    window.addEventListener("focus", aoAlterar);
     return () => {
       window.clearTimeout(inicial);
-      window.clearInterval(t);
       window.removeEventListener(EVENTO_NOTIFICACOES_ALTERADAS, aoAlterar);
-      window.removeEventListener("focus", aoAlterar);
     };
   }, [contar]);
+
+  // NOT-01: contador a cada minuto com a aba visível e ao voltar para ela; a lista aberta acompanha.
+  useAtualizacaoPeriodica(() => {
+    void contar();
+    if (aberto && !contaPendente) void carregarLista();
+  }, { intervaloMs: INTERVALO_MS });
 
   // Fecha ao clicar fora ou com Esc.
   useEffect(() => {

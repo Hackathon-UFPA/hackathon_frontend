@@ -16,6 +16,7 @@ import {
 import { useSession } from "@/lib/useSession";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { IconeNotificacao } from "@/components/notificacoes/visual";
+import { useAtualizacaoPeriodica } from "@/lib/useAtualizacaoPeriodica";
 
 const POR_PAGINA = 20;
 const TIPOS = Object.keys(ROTULO_TIPO_NOTIFICACAO) as TipoNotificacao[];
@@ -70,6 +71,27 @@ export default function NotificacoesPage() {
   useEffect(() => {
     if (pronto) carregar();
   }, [pronto, carregar]);
+
+  // NOT-01: novas notificações entram no topo sem recarregar a página nem perder as já abertas.
+  const buscarNovas = useCallback(() => {
+    contar();
+    notificacoesApi
+      .listar(filtro(0))
+      .then((primeira) =>
+        setLista((atual) => {
+          const conhecidas = new Set(atual.map((n) => n.notificacao_id));
+          const novas = primeira.filter((n) => !conhecidas.has(n.notificacao_id));
+          // Também traz a leitura feita em outro aparelho para as que já estão na tela.
+          const porId = new Map(primeira.map((n) => [n.notificacao_id, n]));
+          return [...novas, ...atual.map((n) => porId.get(n.notificacao_id) ?? n)];
+        })
+      )
+      .catch(() => {
+        /* tenta de novo na próxima rodada */
+      });
+  }, [filtro, contar]);
+
+  useAtualizacaoPeriodica(buscarNovas, { intervaloMs: 60_000, ativo: pronto && !carregando });
 
   // O sino (ou outra ação nesta aba) pode marcar como lidas.
   useEffect(() => {

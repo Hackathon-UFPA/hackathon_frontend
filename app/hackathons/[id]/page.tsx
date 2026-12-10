@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
   Building2,
@@ -18,11 +18,16 @@ import {
   Link2,
   MapPin,
   MessageCircleQuestion,
+  Scale,
   Share2,
   Trophy,
   Users,
 } from "lucide-react";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
+import ErroParcial from "@/components/feedback/ErroParcial";
+import FaixaPesos, { corDoCriterio, porcentagem } from "@/components/publico/FaixaPesos";
+import { formatarPeso, paginaPublica } from "@/lib/api-publico";
+import { useCarga } from "@/lib/useCarga";
 import FundoAnimado from "@/components/plataforma/FundoAnimado";
 import { PAINEL_SECAO } from "@/components/plataforma/painel";
 import {
@@ -43,14 +48,11 @@ import {
   ROTULO_TIPO_ORGANIZACAO,
   temas as temasApi,
   termos as termosApi,
-  type EquipesDoHackathon,
   type HackathonResponse,
   type Organizacao,
-  type TemaItem,
-  type Termo,
   type Usuario,
 } from "@/lib/api";
-import { publico, type FaseCronograma, type PaginaPublica } from "@/lib/api-conteudo";
+import { publico, type FaseCronograma } from "@/lib/api-conteudo";
 import ApoiadoresPublicos from "@/components/conteudo/ApoiadoresPublicos";
 import FaqPublica from "@/components/conteudo/FaqPublica";
 
@@ -190,20 +192,44 @@ function iniciais(nome: string) {
     .join("") || nome.slice(0, 2).toUpperCase();
 }
 
+/** 404 como "ainda não existe" (ex.: página pública de edição em rascunho), não como erro. */
+function se404<T>(p: Promise<T>): Promise<T | null> {
+  return p.catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  });
+}
+
 export default function HackathonDetalhePage() {
   const { id } = useParams<{ id: string }>();
   const [h, setH] = useState<HackathonResponse | null>(null);
   const [org, setOrg] = useState<Organizacao | null>(null);
-  const [termos, setTermos] = useState<Termo[]>([]);
-  const [temas, setTemas] = useState<TemaItem[]>([]);
-  const [equipes, setEquipes] = useState<EquipesDoHackathon | null>(null);
-  // Página pública (apoiadores, FAQ, cronograma e regulamento). 404 em rascunho: fica null.
-  const [pub, setPub] = useState<PaginaPublica | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [naoEncontrado, setNaoEncontrado] = useState(false);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [agora, setAgora] = useState<Date | null>(null);
   const [copiado, setCopiado] = useState(false);
+
+  /*
+   * Módulo A (erros parciais): cada seção carrega por conta própria. Se uma chamada falha,
+   * só a seção dela mostra o erro com "Tentar de novo"; antes, o erro era engolido e a seção
+   * fingia estar vazia ("temas ainda não divulgados") ou sumia.
+   */
+  const cTermos = useCarga(useCallback(() => termosApi.vigentes(id), [id]));
+  const cTemas = useCarga(useCallback(() => temasApi.listar(id), [id]));
+  const cEquipes = useCarga(useCallback(() => se404(api.equipes(id)), [id]));
+  // Página pública (apoiadores, FAQ, cronograma e regulamento). 404 = edição em rascunho.
+  const cPub = useCarga(useCallback(() => se404(publico.pagina(id)), [id]));
+  // PUB-05 e PUB-07: rubrica publicada da proposta e resultado final (só aparecem quando existem).
+  const cRubrica = useCarga(useCallback(() => paginaPublica.rubrica(id, "PROPOSTA"), [id]));
+  const cResultadoFinal = useCarga(useCallback(() => paginaPublica.resultadoFinal(id), [id]));
+  const termos = cTermos.dados ?? [];
+  const temas = cTemas.dados ?? [];
+  const equipes = cEquipes.dados;
+  const pub = cPub.dados;
+  const rubrica = cRubrica.dados;
+  const criteriosRubrica = [...(rubrica?.criterios ?? [])].sort((a, b) => a.ordem - b.ordem);
+  const resultadoDivulgado = !!cResultadoFinal.dados?.divulgado;
 
   useEffect(() => {
     api
@@ -212,11 +238,8 @@ export default function HackathonDetalhePage() {
         setUsuario(getUser());
         setAgora(new Date());
         setH(dados);
+        // Sem a organização, a lateral usa o nome que já vem na edição.
         if (dados.organizacao_id) organizacoes.obter(dados.organizacao_id).then(setOrg).catch(() => {});
-        termosApi.vigentes(id).then(setTermos).catch(() => {});
-        temasApi.listar(id).then(setTemas).catch(() => {});
-        api.equipes(id).then(setEquipes).catch(() => {});
-        publico.pagina(id).then(setPub).catch(() => {});
       })
       .catch((e: unknown) => {
         if (e instanceof ApiError && (e.status === 404 || e.status === 422)) setNaoEncontrado(true);
@@ -364,6 +387,16 @@ export default function HackathonDetalhePage() {
                 <Trophy className="h-4 w-4" aria-hidden="true" /> Propostas aprovadas
               </Link>
             )}
+            {resultadoDivulgado && (
+              <Link href={`/hackathons/${id}/resultado-final`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-600/40 bg-white px-5 py-3.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
+                <Trophy className="h-4 w-4" aria-hidden="true" /> Resultado final
+              </Link>
+            )}
+            {rubrica && (
+              <Link href={`/hackathons/${id}/rubrica`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-3.5 text-sm font-semibold text-gray-700 hover:border-emerald-600 hover:text-emerald-700">
+                <Scale className="h-4 w-4" aria-hidden="true" /> Rubrica de avaliação
+              </Link>
+            )}
           </div>
         </header>
       </div>
@@ -379,10 +412,26 @@ export default function HackathonDetalhePage() {
 
           <Secao titulo="Cronograma" icone={CalendarDays}>
             <Cronograma fases={fases} />
+            {cPub.estado === "erro" && (
+              <div className="mt-5">
+                <ErroParcial
+                  oQue="o cronograma detalhado"
+                  erro={cPub.erro}
+                  onTentarDeNovo={cPub.recarregar}
+                  complemento="Acima estão as datas principais da edição."
+                />
+              </div>
+            )}
           </Secao>
 
           <Secao titulo="Temas" icone={Lightbulb}>
-            {temas.length === 0 ? (
+            {cTemas.estado === "carregando" ? (
+              <div className="grid gap-3 sm:grid-cols-2" aria-busy="true" aria-label="Carregando temas">
+                {[0, 1].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-gray-100" />)}
+              </div>
+            ) : cTemas.estado === "erro" ? (
+              <ErroParcial oQue="os temas" erro={cTemas.erro} onTentarDeNovo={cTemas.recarregar} />
+            ) : temas.length === 0 ? (
               <p className="rounded-xl border border-dashed border-gray-300 bg-white/60 p-5 text-sm text-gray-600">
                 Os temas ainda não foram divulgados pela organização.
               </p>
@@ -410,6 +459,42 @@ export default function HackathonDetalhePage() {
               </ul>
             )}
           </Secao>
+
+          {cRubrica.estado === "erro" ? (
+            <Secao titulo="Como as propostas são avaliadas" icone={Scale}>
+              <ErroParcial oQue="a rubrica de avaliação" erro={cRubrica.erro} onTentarDeNovo={cRubrica.recarregar} />
+            </Secao>
+          ) : rubrica && criteriosRubrica.length > 0 ? (
+            <Secao titulo="Como as propostas são avaliadas" icone={Scale}>
+              <p className="max-w-prose text-sm text-gray-600">
+                A organização publicou {criteriosRubrica.length === 1 ? "o critério" : `os ${criteriosRubrica.length} critérios`} da
+                avaliação das propostas. A faixa mostra quanto cada um pesa na nota.
+              </p>
+              <div className="mt-5">
+                <FaixaPesos criterios={criteriosRubrica} somaPesos={rubrica.soma_pesos} />
+              </div>
+              <ul className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                {criteriosRubrica.map((c, i) => (
+                  <li key={c.id} className="flex items-center gap-2 text-sm">
+                    <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: corDoCriterio(i) }} />
+                    <span className="min-w-0 flex-1 truncate text-gray-800">{c.nome}</span>
+                    <span className="shrink-0 font-semibold tabular-nums text-gray-900">
+                      {formatarPeso(porcentagem(c.peso, rubrica.soma_pesos))}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Link href={`/hackathons/${id}/rubrica`} className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline">
+                Ver a rubrica completa, com escalas e descrições
+              </Link>
+            </Secao>
+          ) : null}
+
+          {cEquipes.estado === "erro" && (
+            <Secao titulo="Equipes" icone={Users}>
+              <ErroParcial oQue="as equipes" erro={cEquipes.erro} onTentarDeNovo={cEquipes.recarregar} />
+            </Secao>
+          )}
 
           {equipes && (
             <Secao titulo="Equipes" icone={Users}>
@@ -453,7 +538,13 @@ export default function HackathonDetalhePage() {
             </Secao>
           )}
 
-          {(termos.length > 0 || regulamentoPublico) && (
+          {cTermos.estado === "erro" && (
+            <Secao titulo="Regulamento e termos" icone={FileText}>
+              <ErroParcial oQue="o regulamento e os termos" erro={cTermos.erro} onTentarDeNovo={cTermos.recarregar} />
+            </Secao>
+          )}
+
+          {cTermos.estado !== "erro" && (termos.length > 0 || regulamentoPublico) && (
             <Secao titulo="Regulamento e termos" icone={FileText}>
               <ul className="divide-y divide-gray-100">
                 {regulamentoPublico && (
@@ -501,6 +592,12 @@ export default function HackathonDetalhePage() {
                   </li>
                 ))}
               </ul>
+            </Secao>
+          )}
+
+          {cPub.estado === "erro" && (
+            <Secao titulo="Perguntas frequentes e apoiadores" icone={MessageCircleQuestion}>
+              <ErroParcial oQue="as perguntas frequentes e os apoiadores" erro={cPub.erro} onTentarDeNovo={cPub.recarregar} />
             </Secao>
           )}
 

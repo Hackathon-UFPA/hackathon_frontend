@@ -9,6 +9,7 @@ import {
   moduloCApi,
 } from "@/lib/api";
 import { BadgeComprovante, formatarDataBrasilia } from "./StatusBadges";
+import { CampoArquivoComprovante } from "@/components/upload/CampoArquivoComprovante";
 
 interface ComprovanteCardProps {
   /** Hackathons em que a pessoa pode pedir participação (vitrine pública). */
@@ -35,6 +36,8 @@ export function ComprovanteCard({
   const [novaUrl, setNovaUrl] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // CON-01b: porcentagem do envio ao serviço de arquivos
+  const [progresso, setProgresso] = useState<number | null>(null);
   const [sucessoMsg, setSucessoMsg] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
@@ -101,7 +104,14 @@ export function ComprovanteCard({
     setEnviando(true);
     try {
       // Com arquivo, o upload vai direto ao Cloudinary e a API recebe só o link.
-      const url = arquivo ? await enviarArquivoComprovante(arquivo) : urlLimpa;
+      let url = urlLimpa;
+      if (arquivo) {
+        try {
+          url = await enviarArquivoComprovante(arquivo, { onProgresso: setProgresso });
+        } finally {
+          setProgresso(null);
+        }
+      }
       await moduloCApi.enviarComprovante(hackathonId, url);
       setNovaUrl("");
       setArquivo(null);
@@ -227,18 +237,17 @@ export function ComprovanteCard({
           onSubmit={handleReenviar}
           className="bg-[#FAF8F5] border border-[#EDE6D6] rounded-xl p-4 space-y-3"
         >
-          <label
-            htmlFor="novo-comprovante-arquivo"
-            className="block text-xs font-bold uppercase tracking-wider text-[#6B4F3B]"
-          >
+          <p className="block text-xs font-bold uppercase tracking-wider text-[#6B4F3B]">
             {maisRecente ? "Reenviar comprovante" : "Enviar comprovante"} (PDF, PNG ou JPG, até 10 MB)
-          </label>
-          <input
-            id="novo-comprovante-arquivo"
-            type="file"
-            accept="application/pdf,image/png,image/jpeg"
-            onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
-            className="block w-full text-xs text-[#5C574F] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#1B4332] file:text-white file:font-bold file:cursor-pointer"
+          </p>
+          <CampoArquivoComprovante
+            arquivo={arquivo}
+            onEscolher={(f) => {
+              setArquivo(f);
+              setErro(null);
+            }}
+            progresso={progresso}
+            desabilitado={enviando}
           />
           <div className="flex flex-col sm:flex-row gap-2.5">
             <input
@@ -256,7 +265,7 @@ export function ComprovanteCard({
               disabled={enviando}
               className="px-5 py-2.5 rounded-lg bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
             >
-              {enviando ? "Enviando..." : "Enviar comprovante"}
+              {progresso !== null ? `Enviando arquivo ${progresso}%` : enviando ? "Registrando..." : "Enviar comprovante"}
             </button>
           </div>
           <p className="text-[11px] text-[#5C574F]">

@@ -17,6 +17,8 @@
 //   NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
 //   NEXT_PUBLIC_API_URL (opcional; padrão "/api-backend")
 
+import { EVENTO_SESSAO, irParaLogin } from "./sessao";
+
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "/api-backend").replace(/\/$/, "");
 
 /* ───────────────────────────── 1. Tipos do contrato ───────────────────────────── */
@@ -482,16 +484,24 @@ export function getUser(): Usuario | null {
   }
 }
 
+/** Avisa as telas abertas nesta aba (outras abas recebem o evento "storage"). */
+function avisarSessaoAlterada() {
+  if (isBrowser()) window.dispatchEvent(new Event(EVENTO_SESSAO));
+}
+
 export function saveSession(t: TokenResponse) {
   safeSet(TOKEN_KEY, t.access_token);
   safeSet(USER_KEY, JSON.stringify(t.usuario));
   safeSet(EXP_KEY, String(Date.now() + t.expires_in * 1000));
+  avisarSessaoAlterada();
 }
 
 export function clearSession() {
+  const tinhaSessao = safeGet(TOKEN_KEY) !== null;
   safeRemove(TOKEN_KEY);
   safeRemove(USER_KEY);
   safeRemove(EXP_KEY);
+  if (tinhaSessao) avisarSessaoAlterada();
 }
 
 type Query = Record<string, string | number | boolean | undefined | null>;
@@ -548,9 +558,7 @@ export async function request<T>(
   if (!res.ok) {
     if (res.status === 401 && auth) {
       clearSession();
-      if (isBrowser() && !window.location.pathname.startsWith("/login")) {
-        window.location.href = "/login";
-      }
+      irParaLogin("sessao");
     }
     throw toApiError(res, data);
   }
@@ -671,6 +679,7 @@ export interface PerfilUpdate {
 export function atualizarUsuarioDaSessao(usuario: Usuario) {
   safeSet(USER_KEY, JSON.stringify(usuario));
   if (isBrowser()) window.dispatchEvent(new Event("storage"));
+  avisarSessaoAlterada();
 }
 
 /** Perfil do usuário logado (RF05). */
@@ -1268,31 +1277,121 @@ export const moduloDApi = {
 
 /* ───────────────────────────── 5. Upload do comprovante ───────────────────────────── */
 
-const MAX_BYTES = 10 * 1024 * 1024;
+export const LIMITE_COMPROVANTE_BYTES = 10 * 1024 * 1024;
 const TIPOS_OK = ["application/pdf", "image/png", "image/jpeg"];
+const EXTENSOES_OK = /\.(pdf|png|jpe?g)$/i;
+/** Tempo máximo do envio ao Cloudinary antes de desistir (conexões lentas levam 10 MB em ~1 min). */
+const TEMPO_LIMITE_UPLOAD_MS = 3 * 60_000;
 
-/** O backend recebe só o LINK. O arquivo vai direto ao Cloudinary (preset unsigned). */
-export async function enviarArquivoComprovante(file: File): Promise<string> {
-  if (!TIPOS_OK.includes(file.type)) throw new Error("Envie um PDF, PNG ou JPG.");
-  if (file.size > MAX_BYTES) throw new Error("O arquivo deve ter no máximo 10 MB.");
+export function formatarBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`;
+}
+
+/** Erro do envio do comprovante, com uma mensagem que diz o que fazer. */
+export class ErroUpload extends Error {
+  motivo: "tipo" | "tamanho" | "vazio" | "configuracao" | "rede" | "tempo" | "cancelado" | "servico" | "link";
+  constructor(motivo: ErroUpload["motivo"], mensagem: string) {
+    super(mensagem);
+    this.name = "ErroUpload";
+    this.motivo = motivo;
+  }
+}
+
+/**
+ * Confere o arquivo antes de enviar (CON-01b). Devolve o problema em texto ou null.
+ * Alguns sistemas mandam o tipo vazio: aí vale a extensão do nome.
+ */
+export function validarArquivoComprovante(file: File): string | null {
+  const tipoOk = TIPOS_OK.includes(file.type) || (!file.type && EXTENSOES_OK.test(file.name));
+  if (!tipoOk) {
+    const ext = file.name.includes(".") ? file.name.split(".").pop()?.toUpperCase() : null;
+    return `${ext ? `Arquivos ${ext} não são aceitos` : "Este tipo de arquivo não é aceito"}. Envie um PDF, PNG ou JPG.`;
+  }
+  if (file.size === 0) return "O arquivo está vazio. Escolha outro.";
+  if (file.size > LIMITE_COMPROVANTE_BYTES) {
+    return `O arquivo tem ${formatarBytes(file.size)}. O limite é 10 MB: reduza o PDF ou envie uma foto menor.`;
+  }
+  return null;
+}
+
+/**
+ * O backend recebe só o LINK. O arquivo vai direto ao Cloudinary (preset unsigned).
+ * Usa XMLHttpRequest porque o fetch não informa o progresso do envio (CON-01b).
+ * `onProgresso` recebe de 0 a 100. `sinal` permite cancelar.
+ */
+export function enviarArquivoComprovante(
+  file: File,
+  opcoes: { onProgresso?: (pct: number) => void; sinal?: AbortSignal } = {}
+): Promise<string> {
+  const problema = validarArquivoComprovante(file);
+  if (problema) {
+    const motivo = file.size === 0 ? "vazio" : file.size > LIMITE_COMPROVANTE_BYTES ? "tamanho" : "tipo";
+    return Promise.reject(new ErroUpload(motivo, problema));
+  }
 
   const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const preset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
   if (!cloud || !preset) {
-    throw new Error("Upload não configurado (variáveis do Cloudinary ausentes).");
+    return Promise.reject(
+      new ErroUpload(
+        "configuracao",
+        "O envio de arquivos não está configurado neste ambiente. Cole o link do documento, se o campo permitir, ou avise a organização."
+      )
+    );
   }
 
   const form = new FormData();
   form.append("file", file);
   form.append("upload_preset", preset);
 
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/auto/upload`, {
-    method: "POST",
-    body: form,
-  });
-  if (!res.ok) throw new Error("Falha ao enviar o arquivo. Tente novamente.");
+  return new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `https://api.cloudinary.com/v1_1/${cloud}/auto/upload`);
+    xhr.timeout = TEMPO_LIMITE_UPLOAD_MS;
+    xhr.responseType = "json";
 
-  const data = (await res.json()) as { secure_url?: string };
-  if (!data.secure_url) throw new Error("O serviço de arquivos não devolveu o link.");
-  return data.secure_url; // o backend exige terminar em .pdf/.png/.jpg/.jpeg
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) opcoes.onProgresso?.(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+    };
+    xhr.onerror = () =>
+      reject(new ErroUpload("rede", "A conexão caiu durante o envio do arquivo. Confira a internet e tente de novo."));
+    xhr.ontimeout = () =>
+      reject(new ErroUpload("tempo", "O envio demorou demais e foi interrompido. Tente de novo com uma conexão mais estável."));
+    xhr.onabort = () => reject(new ErroUpload("cancelado", "Envio do arquivo cancelado."));
+    xhr.onload = () => {
+      const dados = (xhr.response ?? {}) as { secure_url?: string; error?: { message?: string } };
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const detalhe = dados.error?.message;
+        reject(
+          new ErroUpload(
+            "servico",
+            detalhe
+              ? `O serviço de arquivos recusou o envio: ${detalhe}`
+              : `O serviço de arquivos respondeu com erro (${xhr.status}). Tente de novo em instantes.`
+          )
+        );
+        return;
+      }
+      const url = dados.secure_url;
+      // O backend exige link https terminado em .pdf, .png, .jpg ou .jpeg.
+      if (!url || !EXTENSOES_OK.test(url.split("?")[0])) {
+        reject(new ErroUpload("link", "O arquivo foi enviado, mas o link devolvido não é de PDF, PNG ou JPG. Converta o arquivo e envie de novo."));
+        return;
+      }
+      opcoes.onProgresso?.(100);
+      resolve(url);
+    };
+
+    if (opcoes.sinal) {
+      if (opcoes.sinal.aborted) {
+        reject(new ErroUpload("cancelado", "Envio do arquivo cancelado."));
+        return;
+      }
+      opcoes.sinal.addEventListener("abort", () => xhr.abort(), { once: true });
+    }
+    opcoes.onProgresso?.(0);
+    xhr.send(form);
+  });
 }

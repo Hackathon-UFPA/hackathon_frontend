@@ -22,6 +22,17 @@ import {
   type RubricaResp,
 } from "@/lib/api-avaliacao";
 import { useSession } from "@/lib/useSession";
+import {
+  apagarRascunhoLocal,
+  copiaLocalMaisNova,
+  lerRascunhoLocal,
+  mesmoConteudo,
+  salvarRascunhoLocal,
+} from "@/lib/rascunhoLocal";
+
+/** O que fica guardado no navegador enquanto a avaliação não é salva no servidor (SES-03). */
+type CopiaAvaliacao = { notas: Record<string, string>; parecer: string; recomendacao: RecomendacaoAvaliacao | "" };
+const chaveCopia = (id: string) => `avaliacao:${id}`;
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 
 /**
@@ -84,6 +95,7 @@ export default function AvaliarPropostaPage({ params }: { params: Promise<{ id: 
   const [parecer, setParecer] = useState("");
   const [recomendacao, setRecomendacao] = useState<RecomendacaoAvaliacao | "">("");
   const [alterado, setAlterado] = useState(false);
+  const [copiaRestaurada, setCopiaRestaurada] = useState(false);
 
   const [carregando, setCarregando] = useState(true);
   const [naoEncontrada, setNaoEncontrada] = useState(false);
@@ -109,6 +121,34 @@ export default function AvaliarPropostaPage({ params }: { params: Promise<{ id: 
         setSemRubrica(!r);
         setTema(t);
         aplicarAvaliacao(a);
+        if (a?.status === "ENVIADA") {
+          apagarRascunhoLocal(chaveCopia(id));
+          return;
+        }
+        // SES-03: a sessão venceu antes de salvar? Traz de volta o que estava digitado.
+        const copia = lerRascunhoLocal<CopiaAvaliacao>(chaveCopia(id));
+        const doServidor: CopiaAvaliacao = {
+          notas: Object.fromEntries((a?.notas ?? []).map((n) => [n.criterio_id, String(Number(n.nota))])),
+          parecer: a?.parecer ?? "",
+          recomendacao: a?.recomendacao ?? "",
+        };
+        if (
+          copia &&
+          !mesmoConteudo(
+            { ...copia.dados, notas: JSON.stringify(copia.dados.notas) },
+            { ...doServidor, notas: JSON.stringify(doServidor.notas) },
+            ["notas", "parecer", "recomendacao"]
+          ) &&
+          copiaLocalMaisNova(copia.salvo_em, a?.atualizado_em)
+        ) {
+          setNotas(copia.dados.notas);
+          setParecer(copia.dados.parecer);
+          setRecomendacao(copia.dados.recomendacao);
+          setAlterado(true);
+          setCopiaRestaurada(true);
+        } else {
+          apagarRascunhoLocal(chaveCopia(id));
+        }
       })
       .catch((e) => {
         if (ehNaoEncontrado(e)) setNaoEncontrada(true);
@@ -116,6 +156,12 @@ export default function AvaliarPropostaPage({ params }: { params: Promise<{ id: 
       })
       .finally(() => setCarregando(false));
   }, [pronto, id]);
+
+  // Guarda cada alteração ainda não salva; o envio ou o "Salvar rascunho" apagam a cópia.
+  useEffect(() => {
+    if (!alterado || avaliacao?.status === "ENVIADA") return;
+    salvarRascunhoLocal<CopiaAvaliacao>(chaveCopia(id), { notas, parecer, recomendacao });
+  }, [alterado, avaliacao?.status, id, notas, parecer, recomendacao]);
 
   const criterios = useMemo(
     () => [...(rubrica?.criterios ?? [])].sort((a, b) => a.ordem - b.ordem),
@@ -153,6 +199,8 @@ export default function AvaliarPropostaPage({ params }: { params: Promise<{ id: 
     setErro(null);
     try {
       aplicarAvaliacao(await avaliadorApi.salvarRascunho(id, montarPayload()));
+      apagarRascunhoLocal(chaveCopia(id));
+      setCopiaRestaurada(false);
       setMensagem("Rascunho salvo.");
     } catch (e) {
       setErro(e);
@@ -182,6 +230,8 @@ export default function AvaliarPropostaPage({ params }: { params: Promise<{ id: 
     setErro(null);
     try {
       aplicarAvaliacao(await avaliadorApi.enviar(id, montarPayload()));
+      apagarRascunhoLocal(chaveCopia(id));
+      setCopiaRestaurada(false);
       setMensagem("Avaliação enviada.");
     } catch (e) {
       setErro(e);
@@ -205,6 +255,12 @@ export default function AvaliarPropostaPage({ params }: { params: Promise<{ id: 
         {mensagem && (
           <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-700 text-xs">
             {mensagem}
+          </div>
+        )}
+        {copiaRestaurada && (
+          <div role="status" className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-800 text-xs">
+            Recuperamos notas e parecer que você digitou neste navegador e ainda não estavam salvos. Confira e clique
+            em <strong>Salvar rascunho</strong> para guardar no servidor.
           </div>
         )}
 

@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { copiaLocalMaisNova, mesmoConteudo } from "@/lib/rascunhoLocal";
 import {
   AlertCircle,
   BookOpen,
@@ -46,6 +47,9 @@ function falhaSemConfirmacao(err: unknown): boolean {
   if (err instanceof ApiError) return err.status === 0 || err.status >= 500;
   return true;
 }
+
+/** Campos do formulário comparados entre a cópia local e o rascunho do servidor. */
+const CAMPOS_PROPOSTA = ["tema_id", "titulo", "descricao", "ods", "bases_dados", "documento_url"];
 
 interface BackupLocal {
   tema_id: string;
@@ -150,7 +154,28 @@ export function EditorProposta({
           localStorage.removeItem(storageKey);
         }
       } else if (rasc) {
-        preencherFormulario(rasc);
+        // SES-03: a sessão pode ter vencido depois do último "Salvar rascunho". Se a cópia do
+        // navegador é mais nova e diferente do servidor, ela volta para o formulário.
+        let local: BackupLocal | null = null;
+        try {
+          local = JSON.parse(localStorage.getItem(storageKey) ?? "null") as BackupLocal | null;
+        } catch {
+          local = null;
+        }
+        if (
+          local &&
+          !mesmoConteudo(
+            local as unknown as Record<string, unknown>,
+            rasc as unknown as Record<string, unknown>,
+            CAMPOS_PROPOSTA
+          ) &&
+          copiaLocalMaisNova(local.salvo_em, rasc.atualizado_em)
+        ) {
+          preencherFormulario(local);
+          setBackupRestaurado(true);
+        } else {
+          preencherFormulario(rasc);
+        }
       } else if (typeof window !== "undefined") {
         // Verifica se há rascunho salvo localmente no navegador
         const rawBackup = localStorage.getItem(storageKey);

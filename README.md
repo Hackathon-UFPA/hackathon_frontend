@@ -10,7 +10,9 @@ O front consome a API REST do backend FastAPI (`hackathon_backend`). O contrato 
 
 | Rota | Tela | Estado | Endpoints usados |
 |------|------|--------|------------------|
-| `/login` | Login e cadastro de participante (com upload do comprovante) | Integrada | `POST /auth/login`, `POST /auth/cadastro` |
+| `/login` | Login e cadastro de participante (com upload do comprovante, progresso e validação do arquivo) | Integrada | `POST /auth/login`, `POST /auth/cadastro` |
+| `/hackathons/[id]/rubrica` | Rubrica pública da edição, por fase (proposta e projeto final) | Integrada | `GET /hackathons/{id}/rubrica?fase=` |
+| `/hackathons/[id]/resultado-final` | Resultado final público, por trilha | Integrada | `GET /hackathons/{id}/resultado-final` |
 | `/inscricao` | Inscrição e painel da equipe do participante | Integrada | `/auth/me`, `/comprovantes/meus`, `/comprovantes`, `/equipes`, `/equipes/minhas`, `/equipes/{id}/painel`, `/equipes/{id}/convites`, `/convites/*`, `/hackathons/{id}/termos/*`, `/equipes/{id}/inscricao/concluir`, `/equipes/{id}/proposta/rascunho` |
 | `/sucesso` | Confirmação com o protocolo da inscrição | Integrada | `/equipes/minhas`, `/equipes/{id}/painel` (quando o protocolo não vem na URL) |
 | `/admin` | Painel do Organizador e do Comitê Científico | Integrada | — (protege a rota por perfil) |
@@ -150,7 +152,8 @@ try {
 - O token JWT é guardado em `localStorage` (`hk_token`) com a validade devolvida pela API (60 min, sem renovação).
 - Um `401` limpa a sessão e leva para `/login`.
 - `enviarArquivoComprovante(file)` faz o upload ao Cloudinary e devolve o link para o cadastro.
-- Para proteger uma página: `const { user, pronto } = useSession(["ORGANIZADOR"]);` (o perfil `DEV` sempre passa).
+- Para proteger uma página: `const { user, pronto } = useSession(["ORGANIZADOR"]);` (o perfil `DEV` sempre passa). Sem sessão, o hook leva a `/login?next=<página atual>`; perfil fora da lista vai para a tela inicial dele (`lib/sessao.ts`). As áreas logadas usam `components/layout/AreaAutenticada.tsx`.
+- Resposta 401 em qualquer cliente HTTP leva a `/login?next=...&motivo=sessao`. Proposta e avaliação científica em andamento ficam guardadas no navegador (`lib/rascunhoLocal.ts`) e voltam depois do login.
 
 ---
 

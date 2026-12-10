@@ -1,7 +1,7 @@
 "use client";
 
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import FundoAnimado from "@/components/plataforma/FundoAnimado";
@@ -11,12 +11,15 @@ import {
   ApiError,
   auth,
   enviarArquivoComprovante,
+  ErroUpload,
   hackathons,
   ROTULO_TIPO_ORGANIZACAO,
   type HackathonResponse,
-  type PapelUsuario,
   type TipoOrganizacao,
 } from "@/lib/api";
+import { destinoSeguro, rotaInicial } from "@/lib/sessao";
+import { marcarAvisoConfirmacaoEmail } from "@/components/sessao/AvisoConfirmacaoEmail";
+import { CampoArquivoComprovante } from "@/components/upload/CampoArquivoComprovante";
 import { inscricoesAbertas } from "@/components/plataforma/hackathon-util";
 
 const inp =
@@ -48,16 +51,6 @@ function Campo({
   );
 }
 
-function destinoPorPapel(papel: PapelUsuario) {
-  if (papel === "ORGANIZADOR" || papel === "COMITE_CIENTIFICO" || papel === "DEV") {
-    return "/admin";
-  }
-  if (papel === "PARTICIPANTE") return "/equipe";
-  if (papel === "MENTOR") return "/mentor";
-  if (papel === "COMITE_TECNICO") return "/comite-tecnico";
-  return "/";
-}
-
 /**
  * Edição escolhida antes do cadastro: `?hackathon_id=` direto ou dentro do `?next=`
  * (o botão "Quero participar" manda `next=/equipe?hackathon_id=...`).
@@ -73,11 +66,6 @@ function edicaoDaNavegacao(params: URLSearchParams, next: string | null): string
   }
 }
 
-/** Só aceita caminhos internos, para o `?next=` não virar redirecionamento aberto. */
-function destinoSeguro(next: string | null): string | null {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
-}
-
 const DICA_SENHA = "8 a 128 caracteres, com ao menos uma letra e um número.";
 
 function AuthPageContent() {
@@ -85,6 +73,8 @@ function AuthPageContent() {
   const searchParams = useSearchParams();
   const abaParametro = searchParams.get("aba");
   const next = destinoSeguro(searchParams.get("next"));
+  // SES-01: chegou aqui porque a sessão venceu (ou foi encerrada em outro aparelho).
+  const sessaoVenceu = searchParams.get("motivo") === "sessao";
 
   const abaDoParametro = (): Aba =>
     abaParametro === "cadastro" || abaParametro === "organizacao" ? abaParametro : "login";
@@ -108,6 +98,11 @@ function AuthPageContent() {
   // RF01: estudante ou profissional, com campos diferentes para cada um
   const [tipoCad, setTipoCad] = useState<"ESTUDANTE" | "PROFISSIONAL">("ESTUDANTE");
   const [comprovante, setComprovante] = useState<File | null>(null);
+  // CON-01b: progresso do envio e erro do arquivo, junto do campo
+  const [progressoUpload, setProgressoUpload] = useState<number | null>(null);
+  const [erroUpload, setErroUpload] = useState<string | null>(null);
+  // Se o cadastro falhar depois do envio (ex.: e-mail já usado), não envia o mesmo arquivo de novo.
+  const enviado = useRef<{ arquivo: File; url: string } | null>(null);
   // BE-S6-14: o comprovante do cadastro vale só para a edição escolhida
   const [edicaoId, setEdicaoId] = useState(() => edicaoDaNavegacao(searchParams, next));
   const [edicoesAbertas, setEdicoesAbertas] = useState<HackathonResponse[] | null>(null);
@@ -179,7 +174,7 @@ function AuthPageContent() {
     e.preventDefault();
     executar(async () => {
       const resposta = await auth.login(login.email.toLowerCase().trim(), login.senha);
-      router.push(next ?? destinoPorPapel(resposta.usuario.papel));
+      router.push(next ?? rotaInicial(resposta.usuario.papel));
     });
   };
 
@@ -198,7 +193,20 @@ function AuthPageContent() {
     executar(async () => {
       const email = cad.email.toLowerCase().trim();
       // O arquivo vai direto ao serviço de armazenamento; a API recebe só o link.
-      const comprovanteUrl = await enviarArquivoComprovante(comprovante);
+      let comprovanteUrl = enviado.current?.arquivo === comprovante ? enviado.current.url : null;
+      if (!comprovanteUrl) {
+        setErroUpload(null);
+        try {
+          comprovanteUrl = await enviarArquivoComprovante(comprovante, { onProgresso: setProgressoUpload });
+          enviado.current = { arquivo: comprovante, url: comprovanteUrl };
+        } catch (err) {
+          // O erro do arquivo aparece no campo; o alerta do topo só resume.
+          if (err instanceof ErroUpload) setErroUpload(err.message);
+          throw err;
+        } finally {
+          setProgressoUpload(null);
+        }
+      }
       await auth.cadastrar({
         hackathon_id: edicaoId,
         nome: cad.nome.trim(),
@@ -211,6 +219,8 @@ function AuthPageContent() {
         comprovante_url: comprovanteUrl,
       });
       await auth.login(email, cad.senha);
+      // CON-01a: a API mandou um link de confirmação; o aviso aparece na área logada.
+      marcarAvisoConfirmacaoEmail(email);
 
       const destinoEquipe = `/equipe?hackathon_id=${edicaoId}${
         criarEquipeAposCadastro ? "&intencao=criar-equipe" : ""
@@ -277,6 +287,13 @@ function AuthPageContent() {
         </div>
 
         {erro && <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />}
+
+        {aba === "login" && sessaoVenceu && !erro && (
+          <p role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            Sua sessão venceu. Entre de novo para voltar {next ? "à página em que você estava" : "ao seu painel"}. O
+            que você digitou na proposta e na avaliação ficou guardado neste navegador.
+          </p>
+        )}
 
         {aba === "login" && (
           <form onSubmit={handleLogin} className="space-y-4">
@@ -414,12 +431,16 @@ function AuthPageContent() {
                   : "Crachá, contrato ou declaração da empresa (PDF, PNG ou JPG)."
               }
             >
-              <input
-                required
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                className={`${inp} file:mr-3 file:rounded-md file:border-0 file:bg-emerald-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white`}
-                onChange={(e) => setComprovante(e.target.files?.[0] ?? null)}
+              <CampoArquivoComprovante
+                obrigatorio
+                arquivo={comprovante}
+                onEscolher={(f) => {
+                  setComprovante(f);
+                  setErroUpload(null);
+                }}
+                progresso={progressoUpload}
+                erro={erroUpload}
+                desabilitado={loading}
               />
             </Campo>
 

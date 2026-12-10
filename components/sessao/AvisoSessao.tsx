@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Clock, X } from "lucide-react";
 import { clearSession, getToken } from "@/lib/api";
 import { sessao } from "@/lib/api-participante";
+import { urlDeLogin } from "@/lib/sessao";
 
 /** A partir de quanto tempo restante o aviso aparece. */
 const AVISAR_COM_SEGUNDOS = 10 * 60;
@@ -78,7 +79,8 @@ export default function AvisoSessao() {
   const entrarDeNovo = () => {
     clearSession();
     setExpiraEm(null);
-    router.push("/login");
+    // Volta para esta mesma página depois do login (SES-03).
+    router.push(urlDeLogin("sessao"));
   };
 
   return (
@@ -98,7 +100,7 @@ export default function AvisoSessao() {
           <p className="mt-0.5 text-xs text-gray-600">
             {venceu
               ? "Entre de novo para continuar."
-              : "Salve o que estiver fazendo. Para continuar depois disso, será preciso entrar de novo."}
+              : "Salve o que estiver fazendo. Proposta e avaliação em andamento ficam guardadas neste navegador e voltam quando você entrar de novo."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button

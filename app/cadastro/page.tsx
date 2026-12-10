@@ -75,6 +75,8 @@ function CadastroComToken({ token }: { token: string }) {
   });
   const [enviando, setEnviando] = useState(false);
   const [enviandoArquivo, setEnviandoArquivo] = useState(false);
+  // CON-01b: porcentagem do envio do comprovante
+  const [progressoArquivo, setProgressoArquivo] = useState(0);
   const [erro, setErro] = useState<unknown>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [concluido, setConcluido] = useState<{ entrou: boolean } | null>(null);
@@ -102,7 +104,8 @@ function CadastroComToken({ token }: { token: string }) {
     setEnviandoArquivo(true);
     setFields((f) => ({ ...f, comprovante_url: "" }));
     try {
-      const url = await enviarArquivoComprovante(arquivo);
+      setProgressoArquivo(0);
+      const url = await enviarArquivoComprovante(arquivo, { onProgresso: setProgressoArquivo });
       setForm((f) => ({ ...f, comprovante_url: url }));
     } catch (err) {
       setFields((f) => ({
@@ -304,7 +307,7 @@ function CadastroComToken({ token }: { token: string }) {
           <div className="flex gap-2">
             <input type="url" placeholder="https://..." {...campo("comprovante_url")} />
             <label className="inline-flex shrink-0 cursor-pointer items-center rounded-lg border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:border-emerald-400 hover:bg-emerald-50">
-              {enviandoArquivo ? "Enviando..." : "Anexar"}
+              {enviandoArquivo ? `Enviando ${progressoArquivo}%` : "Anexar"}
               <input
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg"
