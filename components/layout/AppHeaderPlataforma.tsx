@@ -11,6 +11,7 @@ const ROTAS_COM_SIDEBAR = [
   "/admin",
   "/mentor",
   "/perfil",
+  "/meus-dados",
 ];
 
 export default function AppHeaderPlataforma() {
@@ -26,3 +27,4 @@ export default function AppHeaderPlataforma() {
 
   return <AppHeader />;
 }
+

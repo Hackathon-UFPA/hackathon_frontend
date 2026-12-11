@@ -14,6 +14,7 @@ import {
   Rocket,
   Scale,
   Settings2,
+  ShieldCheck,
   Sparkles,
   Trophy,
   UserCheck,
@@ -111,6 +112,20 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         titulo: "Meu perfil",
         descricao: "Dados da sua conta",
         icone: UserCircle,
+        papeis: [
+          "PARTICIPANTE",
+          "MENTOR",
+          "ORGANIZADOR",
+          "COMITE_CIENTIFICO",
+          "COMITE_TECNICO",
+          "DEV",
+        ],
+      },
+      {
+        href: "/meus-dados",
+        titulo: "Meus dados (LGPD)",
+        descricao: "Seus dados, cópia e pedidos de acesso ou exclusão",
+        icone: ShieldCheck,
         papeis: [
           "PARTICIPANTE",
           "MENTOR",
@@ -328,6 +343,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         descricao: "Gerencie contas e permissões",
         icone: UserCog,
         papeis: ["ORGANIZADOR", "COMITE_CIENTIFICO", "DEV"],
+      },
+      {
+        href: "/admin/solicitacoes-dados",
+        titulo: "Solicitações LGPD",
+        descricao: "Pedidos de acesso e exclusão de dados",
+        icone: ShieldCheck,
+        papeis: ["ORGANIZADOR", "DEV"],
       },
       {
         href: "/admin/emails",
