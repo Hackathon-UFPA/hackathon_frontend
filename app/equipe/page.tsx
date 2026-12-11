@@ -30,11 +30,11 @@ import {
   GestaoEquipe,
 } from "@/components/modulo-c/GestaoEquipe";
 import { ResultadoCientifico } from "@/components/modulo-d/ResultadoCientifico";
+import { ResultadoFinal } from "@/components/modulo-d/ResultadoFinal";
 import { ComposicaoEquipe } from "@/components/modulo-c/ComposicaoEquipe";
 import { MentorEquipe } from "@/components/modulo-c/MentorEquipe";
 import { MentoriaEquipe } from "@/components/mentoria/MentoriaEquipe";
 import { ChatMentoria } from "@/components/mentoria/ChatMentoria";
-
 
 type AbaPainel =
   | "visao-geral"
@@ -43,7 +43,8 @@ type AbaPainel =
   | "proposta"
   | "resultado"
   | "mentoria"
-  | "chat";
+  | "chat"
+  | "resultado-final";
 
 const ABAS_VALIDAS: AbaPainel[] = [
   "visao-geral",
@@ -53,6 +54,7 @@ const ABAS_VALIDAS: AbaPainel[] = [
   "resultado",
   "mentoria",
   "chat",
+  "resultado-final",
 ];
 
 function FundoPadrao() {
@@ -923,6 +925,15 @@ function ConteudoPainelEquipe() {
           </div>
         ))}
 
+      {abaAtiva === "resultado-final" &&
+        (painel ? (
+          <ResultadoFinal key={painel.equipe_id} equipeId={painel.equipe_id} />
+        ) : (
+          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-6 text-xs text-gray-600 backdrop-blur-md">
+            Selecione ou crie uma equipe para consultar o resultado final.
+          </div>
+        ))}
+
       {abaAtiva === "mentoria" &&
         (painel ? (
           <MentoriaEquipe key={painel.equipe_id} painel={painel} />
@@ -931,14 +942,15 @@ function ConteudoPainelEquipe() {
             Selecione ou crie uma equipe para acompanhar a mentoria e as entregas.
           </div>
         ))}
-        {abaAtiva === "chat" && painel && (
-    <ChatMentoria
-  key={painel.equipe_id}
-  equipeId={painel.equipe_id}
-  hackathonId={painel.hackathon_id}
-  tituloEquipe={painel.nome}
-/>
-  )}
+
+      {abaAtiva === "chat" && painel && (
+        <ChatMentoria
+          key={painel.equipe_id}
+          equipeId={painel.equipe_id}
+          hackathonId={painel.hackathon_id}
+          tituloEquipe={painel.nome}
+        />
+      )}
     </div>
   );
 }

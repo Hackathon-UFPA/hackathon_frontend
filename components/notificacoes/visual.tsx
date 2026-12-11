@@ -1,3 +1,4 @@
+
 // Ícone e cores de cada tipo da central de notificações, usados pelo sino e pela página.
 
 import {
@@ -8,6 +9,7 @@ import {
   GraduationCap,
   Mail,
   MessageSquare,
+  Trophy,
   UserCheck,
   XCircle,
   type LucideIcon,
@@ -20,6 +22,7 @@ const ICONE: Record<TipoNotificacao, LucideIcon> = {
   INSCRICAO: ClipboardCheck,
   PROPOSTA: FileText,
   RESULTADO: CheckCircle2,
+  RESULTADO_FINAL: Trophy,
   MENTOR: GraduationCap,
   CHAT: MessageSquare,
   PRAZO: Clock,
@@ -31,6 +34,7 @@ const COR: Record<TipoNotificacao, string> = {
   INSCRICAO: "bg-emerald-50 text-emerald-700",
   PROPOSTA: "bg-violet-50 text-violet-700",
   RESULTADO: "bg-emerald-50 text-emerald-700",
+  RESULTADO_FINAL: "bg-amber-50 text-amber-700",
   MENTOR: "bg-amber-50 text-amber-700",
   CHAT: "bg-sky-50 text-sky-700",
   PRAZO: "bg-orange-50 text-orange-700",

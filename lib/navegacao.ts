@@ -77,6 +77,14 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         aba: "resultado",
       },
       {
+        href: "/equipe?aba=resultado-final",
+        titulo: "Resultado Final",
+        descricao: "Situação, nota e pareceres do projeto",
+        icone: Trophy,
+        papeis: ["PARTICIPANTE", "DEV"],
+        aba: "resultado-final",
+      },
+      {
         href: "/equipe?aba=mentoria",
         titulo: "Mentoria & Entregas",
         descricao: "Mentor, prazos e entregas parciais",
@@ -189,6 +197,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         href: "/admin/nota-final",
         titulo: "Nota final e ranking",
         descricao: "Pesos, ranking e divulgação",
+        icone: Trophy,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
+      {
+        href: "/admin/resultado-final",
+        titulo: "Resultado final",
+        descricao: "Homologue e divulgue o resultado definitivo",
         icone: Trophy,
         papeis: ["ORGANIZADOR", "DEV"],
       },
