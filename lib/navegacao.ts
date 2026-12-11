@@ -1,4 +1,5 @@
 import {
+  Award,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -79,7 +80,7 @@ export const NAVEGACAO: GrupoNavegacao[] = [
       {
         href: "/equipe?aba=resultado-final",
         titulo: "Resultado Final",
-        descricao: "Situação, nota e pareceres do projeto",
+        descricao: "Situação, nota, pareceres e apresentação da final",
         icone: Trophy,
         papeis: ["PARTICIPANTE", "DEV"],
         aba: "resultado-final",
@@ -205,6 +206,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         titulo: "Resultado final",
         descricao: "Homologue e divulgue o resultado definitivo",
         icone: Trophy,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
+      {
+        href: "/admin/finalistas",
+        titulo: "Finalistas",
+        descricao: "Selecione os finalistas e marque as apresentações",
+        icone: Award,
         papeis: ["ORGANIZADOR", "DEV"],
       },
     ],
