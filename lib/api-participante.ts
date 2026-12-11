@@ -25,6 +25,7 @@ export type TipoNotificacao =
   | "PROPOSTA"
   | "RESULTADO"
   | "RESULTADO_FINAL"
+  | "FINALISTA"
   | "MENTOR"
   | "CHAT"
   | "PRAZO";
@@ -36,6 +37,7 @@ export const ROTULO_TIPO_NOTIFICACAO: Record<TipoNotificacao, string> = {
   PROPOSTA: "Proposta",
   RESULTADO: "Resultado",
   RESULTADO_FINAL: "Resultado final",
+  FINALISTA: "Final",
   MENTOR: "Mentoria",
   CHAT: "Mensagem",
   PRAZO: "Prazo",
@@ -131,6 +133,7 @@ export function linkDaNotificacao(n: Notificacao, papel?: PapelUsuario | null): 
     case "PROPOSTA":
       return equipeId ? `/proposta?equipe_id=${id(equipeId)}` : "/proposta";
     case "RESULTADO_FINAL":
+    case "FINALISTA":
       return equipeId ? `/equipe?aba=resultado-final&equipe_id=${id(equipeId)}` : "/equipe?aba=resultado-final";
     case "ACEITE":
     case "INSCRICAO":
@@ -362,3 +365,4 @@ export const equipeParticipante = {
     }
   },
 };
+

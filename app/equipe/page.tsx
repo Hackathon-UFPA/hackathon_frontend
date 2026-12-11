@@ -31,6 +31,7 @@ import {
 } from "@/components/modulo-c/GestaoEquipe";
 import { ResultadoCientifico } from "@/components/modulo-d/ResultadoCientifico";
 import { ResultadoFinal } from "@/components/modulo-d/ResultadoFinal";
+import { FinalistaEquipe } from "@/components/modulo-d/FinalistaEquipe";
 import { ComposicaoEquipe } from "@/components/modulo-c/ComposicaoEquipe";
 import { MentorEquipe } from "@/components/modulo-c/MentorEquipe";
 import { MentoriaEquipe } from "@/components/mentoria/MentoriaEquipe";
@@ -927,7 +928,10 @@ function ConteudoPainelEquipe() {
 
       {abaAtiva === "resultado-final" &&
         (painel ? (
-          <ResultadoFinal key={painel.equipe_id} equipeId={painel.equipe_id} />
+          <div className="space-y-6">
+            <FinalistaEquipe key={`finalista-${painel.equipe_id}`} equipeId={painel.equipe_id} />
+            <ResultadoFinal key={painel.equipe_id} equipeId={painel.equipe_id} />
+          </div>
         ) : (
           <div className="rounded-2xl border border-gray-200 bg-gray-50 p-6 text-xs text-gray-600 backdrop-blur-md">
             Selecione ou crie uma equipe para consultar o resultado final.
