@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -362,6 +363,11 @@ export default function HackathonDetalhePage() {
             {status === "FINALIZADO" && (
               <Link href={`/hackathons/${id}/aprovadas`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-600/40 bg-white px-5 py-3.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
                 <Trophy className="h-4 w-4" aria-hidden="true" /> Propostas aprovadas
+              </Link>
+            )}
+            {(status === "EM_AVALIACAO" || status === "FINALIZADO") && (
+              <Link href={`/hackathons/${id}/resultado-final`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-600/40 bg-white px-5 py-3.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
+                <Trophy className="h-4 w-4" aria-hidden="true" /> Resultado final
               </Link>
             )}
           </div>
