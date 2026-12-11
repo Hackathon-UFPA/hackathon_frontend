@@ -16,6 +16,7 @@ import {
 import { useSession } from "@/lib/useSession";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { IconeNotificacao } from "@/components/notificacoes/visual";
+import { textoDaNotificacao } from "@/lib/notificacao-texto";
 
 const POR_PAGINA = 20;
 const TIPOS = Object.keys(ROTULO_TIPO_NOTIFICACAO) as TipoNotificacao[];
@@ -304,7 +305,7 @@ function ItemNotificacao({
             <span className="text-[11px] text-gray-500">{formatarDataBrasilia(n.criado_em)}</span>
           </div>
           <p className={`text-sm ${naoLida ? "font-bold text-gray-900" : "font-semibold text-gray-800"}`}>{n.titulo}</p>
-          <p className="text-sm text-gray-700 whitespace-pre-line">{n.mensagem}</p>
+          <p className="text-sm text-gray-700 whitespace-pre-line">{textoDaNotificacao(n.mensagem)}</p>
           {n.tipo === "RESULTADO" && n.status_envio === "FALHA" && n.erro && (
             <p className="text-[11px] text-amber-700">Falha no envio: {n.erro}</p>
           )}
@@ -360,3 +361,4 @@ function ItemNotificacao({
     </li>
   );
 }
+
