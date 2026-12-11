@@ -2,6 +2,7 @@
 // Ícone e cores de cada tipo da central de notificações, usados pelo sino e pela página.
 
 import {
+  Award,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -23,6 +24,7 @@ const ICONE: Record<TipoNotificacao, LucideIcon> = {
   PROPOSTA: FileText,
   RESULTADO: CheckCircle2,
   RESULTADO_FINAL: Trophy,
+  FINALISTA: Award,
   MENTOR: GraduationCap,
   CHAT: MessageSquare,
   PRAZO: Clock,
@@ -35,6 +37,7 @@ const COR: Record<TipoNotificacao, string> = {
   PROPOSTA: "bg-violet-50 text-violet-700",
   RESULTADO: "bg-emerald-50 text-emerald-700",
   RESULTADO_FINAL: "bg-amber-50 text-amber-700",
+  FINALISTA: "bg-amber-50 text-amber-700",
   MENTOR: "bg-amber-50 text-amber-700",
   CHAT: "bg-sky-50 text-sky-700",
   PRAZO: "bg-orange-50 text-orange-700",
@@ -53,3 +56,4 @@ export function IconeNotificacao({ n, tamanho = "md" }: { n: Notificacao; tamanh
     </span>
   );
 }
+
