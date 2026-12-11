@@ -13,6 +13,7 @@ import {
   type Notificacao,
 } from "@/lib/api-participante";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
+import { textoDaNotificacao } from "@/lib/notificacao-texto";
 import { IconeNotificacao } from "./visual";
 
 const MAX_NA_LISTA = 6;
@@ -217,7 +218,7 @@ export default function NotificacoesSino() {
                             <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-600" aria-label="Não lida" />
                           )}
                         </span>
-                        <span className="mt-0.5 block text-[11px] text-gray-600 line-clamp-2">{n.mensagem}</span>
+                        <span className="mt-0.5 block text-[11px] text-gray-600 line-clamp-2">{textoDaNotificacao(n.mensagem)}</span>
                         <span className="mt-1 block text-[10px] text-gray-500">{formatarDataBrasilia(n.criado_em)}</span>
                       </span>
                     </button>
@@ -239,3 +240,4 @@ export default function NotificacoesSino() {
     </div>
   );
 }
+
