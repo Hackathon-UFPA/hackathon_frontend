@@ -1,3 +1,4 @@
+
 // lib/api-participante.ts — rotas do lado do participante que não estão em lib/api.ts:
 // central de notificações, autodeclaração do vínculo, cadastro pelo link do convite,
 // sessão (RF09), composição e mentor da equipe, reenvio e versões da proposta.
@@ -23,6 +24,7 @@ export type TipoNotificacao =
   | "INSCRICAO"
   | "PROPOSTA"
   | "RESULTADO"
+  | "RESULTADO_FINAL"
   | "MENTOR"
   | "CHAT"
   | "PRAZO";
@@ -33,6 +35,7 @@ export const ROTULO_TIPO_NOTIFICACAO: Record<TipoNotificacao, string> = {
   INSCRICAO: "Inscrição",
   PROPOSTA: "Proposta",
   RESULTADO: "Resultado",
+  RESULTADO_FINAL: "Resultado final",
   MENTOR: "Mentoria",
   CHAT: "Mensagem",
   PRAZO: "Prazo",
@@ -127,6 +130,8 @@ export function linkDaNotificacao(n: Notificacao, papel?: PapelUsuario | null): 
     case "RESULTADO":
     case "PROPOSTA":
       return equipeId ? `/proposta?equipe_id=${id(equipeId)}` : "/proposta";
+    case "RESULTADO_FINAL":
+      return equipeId ? `/equipe?aba=resultado-final&equipe_id=${id(equipeId)}` : "/equipe?aba=resultado-final";
     case "ACEITE":
     case "INSCRICAO":
     case "MENTOR":
