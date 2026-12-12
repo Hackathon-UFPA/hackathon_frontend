@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileText,
+  Gauge,
   GraduationCap,
   Handshake,
   Mail,
@@ -308,6 +309,14 @@ export const NAVEGACAO: GrupoNavegacao[] = [
   {
     titulo: "Administração",
     itens: [
+      {
+        href: "/admin/monitoramento",
+        titulo: "Monitoramento",
+        descricao: "Funil de etapas e pendências da edição",
+        icone: Gauge,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
+
       {
         href: "/admin",
         titulo: "Painel Admin",
