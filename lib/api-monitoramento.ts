@@ -28,6 +28,9 @@ import {
   type ResultadoAvaliacao,
 } from "./api-resultado";
 
+
+
+
 /* ───────────────────────────── Tipos ───────────────────────────── */
 
 export interface EdicaoResumo {
@@ -242,7 +245,7 @@ async function carregarMonitoramento(
       detalhe: aprovadas.homologado
         ? `${equipes.length} equipe(s) aprovadas no resultado científico.`
         : "Resultado científico ainda não homologado.",
-      href: "/admin/mentoria",
+      href: "/admin/monitoramento/equipes",
     },
     {
       id: "propostas",
@@ -253,7 +256,7 @@ async function carregarMonitoramento(
       concluidos: totalPropostas,
       pendentes: 0,
       detalhe: `${totalPropostas} proposta(s) na edição.`,
-      href: "/admin/avaliacoes",
+      href: "/admin/monitoramento/propostas",
     },
     {
       id: "distribuicao",
@@ -476,4 +479,240 @@ export function badgeDoEstado(estado: EstadoEtapa): string {
   if (estado === "EM_ANDAMENTO") return "bg-amber-500 text-white";
   if (estado === "BLOQUEADA") return "bg-gray-500 text-white";
   return "bg-sky-600 text-white";
+}
+
+/* ───────────────────────────── Detalhe: propostas ───────────────────────────── */
+
+export type SituacaoProposta =
+  | "SEM_AVALIADOR"
+  | "AGUARDANDO"
+  | "PARCIAL"
+  | "COMPLETA";
+
+export interface AvaliadorDaProposta {
+  id: string;
+  nome: string | null;
+  email: string;
+}
+
+export interface PropostaMonitorada {
+  submissao_id: string;
+  equipe_id: string;
+  equipe_nome: string | null;
+  titulo: string | null;
+  tema_titulo: string | null;
+  avaliadores_designados: number;
+  avaliacoes_enviadas: number;
+  nota_media: string | number | null;
+  situacao: SituacaoProposta;
+  avaliadores: AvaliadorDaProposta[];
+}
+
+export interface DetalhePropostas {
+  hackathonId: string;
+  propostas: PropostaMonitorada[];
+  total: number;
+  semAvaliador: number;
+  aguardando: number;
+  parciais: number;
+  completas: number;
+}
+
+function situacaoDaProposta(
+  designados: number,
+  enviadas: number
+): SituacaoProposta {
+  if (designados === 0) return "SEM_AVALIADOR";
+  if (enviadas === 0) return "AGUARDANDO";
+  if (enviadas < designados) return "PARCIAL";
+  return "COMPLETA";
+}
+
+export const ROTULO_SITUACAO_PROPOSTA: Record<SituacaoProposta, string> = {
+  SEM_AVALIADOR: "Sem avaliador",
+  AGUARDANDO: "Aguardando avaliação",
+  PARCIAL: "Avaliação parcial",
+  COMPLETA: "Completa",
+};
+
+export async function detalhePropostas(
+  hackathonId: string
+): Promise<DetalhePropostas> {
+  const [resultado, designacoes] = await Promise.all([
+    seguro<ResultadoAvaliacao | null>(
+      resultadoAdmin.consultar(hackathonId),
+      null
+    ),
+    seguro<PropostaDesignadaAdmin[]>(
+      distribuicaoApi.designacoes(hackathonId),
+      []
+    ),
+  ]);
+
+  const avaliadoresPorSubmissao = new Map(
+    designacoes.map((d) => [d.submissao_id, d.avaliadores ?? []])
+  );
+
+  const propostas: PropostaMonitorada[] = (resultado?.propostas ?? []).map(
+    (p) => {
+      const avaliadores = avaliadoresPorSubmissao.get(p.submissao_id) ?? [];
+
+      return {
+        submissao_id: p.submissao_id,
+        equipe_id: p.equipe_id,
+        equipe_nome: p.equipe_nome ?? null,
+        titulo: p.titulo ?? null,
+        tema_titulo: p.tema_titulo ?? null,
+        avaliadores_designados: p.avaliadores_designados ?? 0,
+        avaliacoes_enviadas: p.avaliacoes_enviadas ?? 0,
+        nota_media: p.nota_media ?? null,
+        situacao: situacaoDaProposta(
+          p.avaliadores_designados ?? 0,
+          p.avaliacoes_enviadas ?? 0
+        ),
+        avaliadores: avaliadores.map((a) => ({
+          id: a.id,
+          nome: a.nome ?? null,
+          email: a.email,
+        })),
+      };
+    }
+  );
+
+  return {
+    hackathonId,
+    propostas,
+    total: propostas.length,
+    semAvaliador: propostas.filter((p) => p.situacao === "SEM_AVALIADOR")
+      .length,
+    aguardando: propostas.filter((p) => p.situacao === "AGUARDANDO").length,
+    parciais: propostas.filter((p) => p.situacao === "PARCIAL").length,
+    completas: propostas.filter((p) => p.situacao === "COMPLETA").length,
+  };
+}
+
+/* ─────────────────────────── Detalhe: equipes ─────────────────────────── */
+
+export interface EquipeMonitorada {
+  id: string;
+  nome: string;
+  lider: string | null;
+  email_lider: string | null;
+  instituicao: string | null;
+  membros: number;
+  homologada: boolean;
+  mentor: string | null;
+  aprovada_cientifica: boolean;
+}
+
+export interface DetalheEquipes {
+  hackathonId: string;
+  equipes: EquipeMonitorada[];
+  total: number;
+  homologadas: number;
+  pendentes: number;
+  semMentor: number;
+  aprovadas: number;
+  resultadoHomologado: boolean;
+}
+
+type EquipeAprovadaBruta = {
+  equipe_id?: string | null;
+  id?: string | null;
+  nome?: string | null;
+  nome_equipe?: string | null;
+  equipe_nome?: string | null;
+  lider?: string | { nome?: string | null; email?: string | null } | null;
+  lider_nome?: string | null;
+  lider_email?: string | null;
+  instituicao?: string | null;
+  membros?: unknown[] | null;
+};
+
+function texto(valor: unknown): string | null {
+  return typeof valor === "string" && valor.trim().length > 0 ? valor : null;
+}
+
+function nomeDoMentor(valor: unknown): string | null {
+  if (!valor || typeof valor !== "object") return null;
+
+  const objeto = valor as Record<string, unknown>;
+  const mentor = objeto.mentor;
+
+  if (mentor && typeof mentor === "object") {
+    const nome = (mentor as Record<string, unknown>).nome;
+    if (typeof nome === "string" && nome.trim()) return nome;
+  }
+
+  return texto(objeto.mentor_nome) ?? texto(objeto.nome);
+}
+
+export async function detalheEquipes(
+  hackathonId: string
+): Promise<DetalheEquipes> {
+  const aprovadas = await seguro<{
+    homologado: boolean;
+    equipes: EquipeAprovadaBruta[];
+  }>(
+    mentoria.equipesAprovadas(hackathonId) as unknown as Promise<{
+      homologado: boolean;
+      equipes: EquipeAprovadaBruta[];
+    }>,
+    { homologado: false, equipes: [] }
+  );
+
+  const lista = aprovadas.equipes ?? [];
+
+  console.log("EQUIPES APROVADAS:", lista);
+
+  const mentores = await Promise.all(
+    lista.map(async (equipe) => {
+      const id = texto(equipe.equipe_id) ?? texto(equipe.id);
+      if (!id) return null;
+
+      const atual = await seguro<unknown>(mentoria.atual(id), null);
+      return nomeDoMentor(atual);
+    })
+  );
+
+  const equipes: EquipeMonitorada[] = lista.map((equipe, indice) => {
+    const liderObjeto =
+      equipe.lider && typeof equipe.lider === "object" ? equipe.lider : null;
+
+    return {
+      id:
+        texto(equipe.equipe_id) ??
+        texto(equipe.id) ??
+        `equipe-${indice}`,
+      nome:
+        texto(equipe.equipe_nome) ??
+        texto(equipe.nome) ??
+        texto(equipe.nome_equipe) ??
+        "Equipe sem nome",
+      lider:
+        liderObjeto?.nome ??
+        equipe.lider_nome ??
+        texto(equipe.lider) ??
+        null,
+      email_lider: liderObjeto?.email ?? equipe.lider_email ?? null,
+      instituicao: equipe.instituicao ?? null,
+      membros: Array.isArray(equipe.membros) ? equipe.membros.length : 0,
+      homologada: aprovadas.homologado,
+      mentor: mentores[indice] ?? null,
+      aprovada_cientifica: true,
+    };
+  });
+
+  const homologadas = equipes.filter((e) => e.homologada).length;
+
+  return {
+    hackathonId,
+    equipes,
+    total: equipes.length,
+    homologadas,
+    pendentes: equipes.length - homologadas,
+    semMentor: equipes.filter((e) => !e.mentor).length,
+    aprovadas: equipes.length,
+    resultadoHomologado: aprovadas.homologado,
+  };
 }
