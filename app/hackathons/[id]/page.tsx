@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -19,6 +18,7 @@ import {
   Link2,
   MapPin,
   MessageCircleQuestion,
+  Scale,
   Share2,
   Trophy,
   Users,
@@ -360,6 +360,9 @@ export default function HackathonDetalhePage() {
               {copiado ? <Link2 className="h-4 w-4" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
               {copiado ? "Link copiado!" : "Compartilhar"}
             </button>
+            <Link href={`/hackathons/${id}/rubrica`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-600/40 bg-white px-5 py-3.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
+              <Scale className="h-4 w-4" aria-hidden="true" /> Critérios de avaliação
+            </Link>
             {status === "FINALIZADO" && (
               <Link href={`/hackathons/${id}/aprovadas`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-600/40 bg-white px-5 py-3.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
                 <Trophy className="h-4 w-4" aria-hidden="true" /> Propostas aprovadas
