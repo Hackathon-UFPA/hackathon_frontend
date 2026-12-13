@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  CalendarCheck2,
+  CalendarDays,
   ClipboardList,
   Info,
   Lock,
@@ -76,7 +76,7 @@ function RubricaDaFase({ fase, estado, onRetry }: { fase: FaseRubrica; estado: E
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-800">
-          <CalendarCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
           Publicada em {formatarDataBrasilia(rubrica.publicada_em)}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 font-semibold text-gray-700">

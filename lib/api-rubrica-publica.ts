@@ -1,12 +1,16 @@
 // lib/api-rubrica-publica.ts — Rubrica publicada da edição (RF17).
 //
-// Rota pública do backend (app/views/rubrica.py):
+// A chamada HTTP reaproveita `rubricaPorFase.publicada`
+// (lib/api-comite-tecnico.ts), que já consulta a rota pública do backend:
 // - GET /hackathons/{id}/rubrica?fase=PROPOSTA|PROJETO_FINAL
 //
 // A rota não exige login e responde 404 enquanto a rubrica da fase não foi
 // publicada. Depois da publicação, critérios, pesos e escalas não mudam (RN09).
+// Este arquivo só adapta a resposta para a tela pública e concentra os
+// rótulos e formatadores dela.
 
-import { ApiError, request, type FaseRubrica } from "./api";
+import { ApiError, type FaseRubrica } from "./api";
+import { rubricaPorFase } from "./api-comite-tecnico";
 
 export interface CriterioRubricaPublico {
   id: string;
@@ -44,15 +48,21 @@ export const DESCRICAO_FASE_RUBRICA: Record<FaseRubrica, string> = {
     "Critérios usados na avaliação dos projetos finais desenvolvidos pelas equipes classificadas.",
 };
 
-const enc = encodeURIComponent;
-
 export const rubricaPublica = {
   /** Rubrica publicada da fase; 404 quando ainda não foi publicada. */
-  obter: (hackathonId: string, fase: FaseRubrica) =>
-    request<RubricaPublica>(`/hackathons/${enc(hackathonId)}/rubrica`, {
-      auth: false,
-      query: { fase },
-    }),
+  obter: async (hackathonId: string, fase: FaseRubrica): Promise<RubricaPublica> => {
+    const rubrica = await rubricaPorFase.publicada(hackathonId, fase);
+    return {
+      id: rubrica.id,
+      hackathon_id: rubrica.hackathon_id,
+      // O tipo compartilhado ainda não declara `fase`; a rota responde a fase pedida.
+      fase,
+      publicada: rubrica.publicada,
+      publicada_em: rubrica.publicada_em ?? null,
+      soma_pesos: rubrica.soma_pesos,
+      criterios: rubrica.criterios.map((criterio) => ({ ...criterio })),
+    };
+  },
 };
 
 /** 404 nesta rota significa apenas que a rubrica da fase ainda não foi publicada. */
