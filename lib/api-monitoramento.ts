@@ -34,6 +34,14 @@ import {
 
 /* ───────────────────────────── Tipos ───────────────────────────── */
 
+type EquipeAprovada = {
+  equipe_id?: string | null;
+  id?: string | null;
+  equipe_nome?: string | null;
+  nome?: string | null;
+  nome_equipe?: string | null;
+};
+
 export interface EdicaoResumo {
   id: string;
   nome: string;
@@ -162,11 +170,14 @@ async function carregarMonitoramento(
   const equipes = aprovadas.equipes ?? [];
 
   const semMentor = await Promise.all(
-    equipes.map(async (equipe) => {
-      const atual = await seguro(mentoria.atual(equipe.equipe_id), null);
-return atual && !atual.encerrada_em ? 0 : 1;
-    })
-  );
+  equipes.map(async (equipe) => {
+    const equipeId = equipe.equipe_id ?? equipe.id;
+    if (!equipeId) return 1;
+
+    const atual = await seguro(mentoria.atual(equipeId), null);
+    return atual && !atual.encerrada_em ? 0 : 1;
+  })
+);
 
   const totalSemMentor = semMentor.reduce<number>((acc, n) => acc + n, 0);
 
