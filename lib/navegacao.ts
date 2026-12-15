@@ -238,6 +238,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         icone: Award,
         papeis: ["ORGANIZADOR", "DEV"],
       },
+      {
+        href: "/admin/publicacao-resultados",
+        titulo: "Vencedores e resultados",
+        descricao: "Publique os vencedores e resultados finais",
+        icone: Trophy,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
     ],
   },
   {
