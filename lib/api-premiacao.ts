@@ -119,7 +119,7 @@ export const premiacaoAdmin = {
       body: { finalista_id: finalistaId },
     }),
   removerAtribuicao: (hackathonId: string, premioId: string) =>
-    request<Premio>(`${base(hackathonId)}/premios/${enc(premioId)}/atribuicao`, { method: "DELETE" }),
+    request<void>(`${base(hackathonId)}/premios/${enc(premioId)}/atribuicao`, { method: "DELETE" }),
   aprovar: (hackathonId: string, observacao?: string | null) =>
     request<Premiacao>(`${base(hackathonId)}/premiacao/aprovar`, {
       method: "POST",
@@ -151,6 +151,14 @@ export const TRILHAS_COM_PREMIO: { codigo: string; titulo: string }[] = [
 
 export function tituloTrilhaPremiavel(codigo: string, titulosConhecidos?: Map<string, string>): string {
   return titulosConhecidos?.get(codigo) ?? TRILHAS_COM_PREMIO.find((t) => t.codigo === codigo)?.titulo ?? codigo;
+}
+
+/** "5000.00" -> "R$ 5.000,00"; nulo/inválido -> null. Usado também na publicação de vencedores. */
+export function formatarValorPremio(valor: string | null | undefined): string | null {
+  if (!valor) return null;
+  const numero = Number(valor);
+  if (!Number.isFinite(numero)) return null;
+  return numero.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 /**

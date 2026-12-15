@@ -9,6 +9,7 @@ import { btnPrimario, btnSecundario, campo, dataHora, rotulo } from "@/component
 import { hackathons as hackathonsApi, type HackathonResponse } from "@/lib/api";
 import { finalistasAdmin, type Finalista, type SelecaoFinalistas } from "@/lib/api-finalistas";
 import {
+  formatarValorPremio,
   premiacaoAdmin,
   ROTULO_ESTADO_PREMIACAO,
   ROTULO_EVENTO_PREMIACAO,
@@ -19,7 +20,6 @@ import {
   type Premiacao,
   type Premio,
 } from "@/lib/api-premiacao";
-import { formatarValorPremio } from "@/lib/api-publicacao-resultados";
 import { useSession } from "@/lib/useSession";
 
 /**
@@ -230,11 +230,20 @@ function ConteudoPagina() {
     return mapa;
   }, [selecao]);
 
-  const trilhasDoForm = useMemo(() => {
-    const codigos = new Set<string>(TRILHAS_COM_PREMIO.map((t) => t.codigo));
-    for (const t of selecao?.trilhas ?? []) codigos.add(t.codigo);
-    return [...codigos].map((codigo) => ({ codigo, titulo: tituloTrilhaPremiavel(codigo, titulosTrilhas) }));
-  }, [selecao, titulosTrilhas]);
+  // O backend só aceita as trilhas premiáveis; os títulos vêm da seleção quando ela existe.
+  const trilhasDoForm = useMemo(
+    () => TRILHAS_COM_PREMIO.map((t) => ({ codigo: t.codigo, titulo: tituloTrilhaPremiavel(t.codigo, titulosTrilhas) })),
+    [titulosTrilhas]
+  );
+
+  // Cada finalista recebe um prêmio: quem já venceu outro prêmio sai das opções de atribuição.
+  const finalistasJaPremiados = useMemo(() => {
+    const ids = new Set<string>();
+    for (const p of premiacao?.premios ?? []) {
+      if (p.vencedor) ids.add(p.vencedor.finalista_id);
+    }
+    return ids;
+  }, [premiacao]);
 
   const finalistasPorTrilha = useMemo(() => {
     const mapa = new Map<string, Finalista[]>();
@@ -252,7 +261,8 @@ function ConteudoPagina() {
     return [...mapa.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [premiacao]);
 
-  const executar = async (acao: () => Promise<unknown>, sucesso: string) => {
+  // Devolve true só quando a ação deu certo: quem chamou só limpa/fecha o formulário nesse caso.
+  const executar = async (acao: () => Promise<unknown>, sucesso: string): Promise<boolean> => {
     setEnviando(true);
     setMensagem(null);
     setErro(null);
@@ -260,9 +270,11 @@ function ConteudoPagina() {
       await acao();
       setMensagem(sucesso);
       recarregar();
+      return true;
     } catch (e) {
       setErro(e);
       recarregar();
+      return false;
     } finally {
       setEnviando(false);
     }
@@ -271,7 +283,7 @@ function ConteudoPagina() {
   const criarPremio = async () => {
     setTentouNovo(true);
     if (erroDoForm(formNovo, true)) return;
-    await executar(
+    const deuCerto = await executar(
       () =>
         premiacaoAdmin.criarPremio(hackathonId, {
           trilha_codigo: formNovo.trilha_codigo,
@@ -281,8 +293,10 @@ function ConteudoPagina() {
         }),
       "Prêmio cadastrado no catálogo da trilha."
     );
-    setFormNovo(formVazio());
-    setTentouNovo(false);
+    if (deuCerto) {
+      setFormNovo(formVazio());
+      setTentouNovo(false);
+    }
   };
 
   const abrirEdicao = (p: Premio) => {
@@ -299,7 +313,7 @@ function ConteudoPagina() {
   const salvarEdicao = async (p: Premio) => {
     setTentouEdicao(true);
     if (erroDoForm(formEdicao, false)) return;
-    await executar(
+    const deuCerto = await executar(
       () =>
         premiacaoAdmin.atualizarPremio(hackathonId, p.premio_id, {
           nome: formEdicao.nome.trim(),
@@ -308,7 +322,7 @@ function ConteudoPagina() {
         }),
       "Prêmio atualizado."
     );
-    setEditandoId(null);
+    if (deuCerto) setEditandoId(null);
   };
 
   const removerPremio = async (p: Premio) => {
@@ -345,11 +359,11 @@ function ConteudoPagina() {
       )
     )
       return;
-    await executar(
+    const deuCerto = await executar(
       () => premiacaoAdmin.aprovar(hackathonId, observacao),
       "Premiação aprovada. A publicação de vencedores já pode ser feita."
     );
-    setObservacao("");
+    if (deuCerto) setObservacao("");
   };
 
   if (!pronto || !user) return null;
@@ -558,7 +572,20 @@ function ConteudoPagina() {
 
                             {!aprovada && (
                               <div className="mt-3 flex flex-wrap items-end gap-2">
-                                {!p.vencedor && !semFinalistas && (
+                                {!p.vencedor && !semFinalistas && finalistas.length === 0 && (
+                                  <span className="text-gray-500">Nenhum finalista nesta trilha.</span>
+                                )}
+                                {!p.vencedor &&
+                                  !semFinalistas &&
+                                  finalistas.length > 0 &&
+                                  finalistas.every((f) => finalistasJaPremiados.has(f.finalista_id)) && (
+                                    <span className="text-gray-500">
+                                      Todos os finalistas desta trilha já receberam um prêmio.
+                                    </span>
+                                  )}
+                                {!p.vencedor &&
+                                  !semFinalistas &&
+                                  finalistas.some((f) => !finalistasJaPremiados.has(f.finalista_id)) && (
                                   <>
                                     <div className="min-w-56 flex-1">
                                       <label className={rotulo} htmlFor={`atribuir-${p.premio_id}`}>
@@ -574,12 +601,14 @@ function ConteudoPagina() {
                                         disabled={enviando}
                                       >
                                         <option value="">Escolha o finalista</option>
-                                        {finalistas.map((f) => (
-                                          <option key={f.finalista_id} value={f.finalista_id}>
-                                            {f.posicao}º · {f.titulo || "Projeto sem título"}
-                                            {f.equipe_nome ? ` (equipe ${f.equipe_nome})` : ""}
-                                          </option>
-                                        ))}
+                                        {finalistas
+                                          .filter((f) => !finalistasJaPremiados.has(f.finalista_id))
+                                          .map((f) => (
+                                            <option key={f.finalista_id} value={f.finalista_id}>
+                                              {f.posicao}º · {f.titulo || "Projeto sem título"}
+                                              {f.equipe_nome ? ` (equipe ${f.equipe_nome})` : ""}
+                                            </option>
+                                          ))}
                                       </select>
                                     </div>
                                     <button type="button" className={btnPrimario} onClick={() => atribuir(p)} disabled={enviando}>
@@ -595,9 +624,15 @@ function ConteudoPagina() {
                                 <button type="button" className={btnSecundario} onClick={() => abrirEdicao(p)} disabled={enviando}>
                                   <Pencil className="h-4 w-4" aria-hidden="true" /> Editar
                                 </button>
-                                <button type="button" className={btnSecundario} onClick={() => removerPremio(p)} disabled={enviando}>
-                                  <Trash2 className="h-4 w-4" aria-hidden="true" /> Remover
-                                </button>
+                                {p.vencedor ? (
+                                  <span className="text-gray-500">
+                                    Para excluir este prêmio, remova a atribuição primeiro.
+                                  </span>
+                                ) : (
+                                  <button type="button" className={btnSecundario} onClick={() => removerPremio(p)} disabled={enviando}>
+                                    <Trash2 className="h-4 w-4" aria-hidden="true" /> Remover
+                                  </button>
+                                )}
                               </div>
                             )}
                           </>
@@ -634,7 +669,20 @@ function ConteudoPagina() {
                   disabled={enviando}
                 />
               </div>
-              <button type="button" className={`${btnPrimario} mt-4`} onClick={aprovar} disabled={enviando}>
+              {(semFinalistas || premiacao.total_atribuicoes === 0) && (
+                <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-amber-800">
+                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                  {semFinalistas
+                    ? "A aprovação exige a seleção de finalistas concluída."
+                    : "A aprovação exige ao menos uma atribuição: atribua um prêmio a um finalista antes de aprovar."}
+                </p>
+              )}
+              <button
+                type="button"
+                className={`${btnPrimario} mt-4`}
+                onClick={aprovar}
+                disabled={enviando || semFinalistas || premiacao.total_atribuicoes === 0}
+              >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 {enviando ? "Aprovando..." : "Aprovar premiação"}
               </button>

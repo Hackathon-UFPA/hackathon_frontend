@@ -4,9 +4,10 @@ import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Award, CalendarDays, MapPin, Trophy } from "lucide-react";
 import { ApiError, formatarDataBrasilia } from "@/lib/api";
+import { ROTULO_SITUACAO_FASE, type FaseCronograma, type SituacaoFase } from "@/lib/api-conteudo";
 import { ROTULO_FORMATO_APRESENTACAO } from "@/lib/api-finalistas";
+import { formatarValorPremio } from "@/lib/api-premiacao";
 import {
-  formatarValorPremio,
   resultadosPublicos,
   type ResultadosPublicos,
   type TrilhaPublicada,
@@ -20,6 +21,44 @@ import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
  * expor vencedores. O retrato publicado é imutável e não traz integrantes,
  * notas nem pareceres; o link de apresentações online não é divulgado.
  */
+
+function Cronograma({ fases }: { fases: FaseCronograma[] }) {
+  if (fases.length === 0) return null;
+  return (
+    <section aria-label="Cronograma da edição" className="space-y-3">
+      <h2 className="flex items-center gap-2 text-base font-bold text-gray-900">
+        <CalendarDays className="h-4 w-4 text-emerald-700" aria-hidden="true" /> Cronograma
+      </h2>
+      <ul className="space-y-2">
+        {fases.map((f, i) => (
+          <li
+            key={f.id ?? `${f.nome}-${i}`}
+            className={
+              f.atual
+                ? "bg-emerald-50 border border-emerald-300 rounded-xl p-3 text-xs"
+                : "bg-[#F6F9F8] border border-gray-200 rounded-xl p-3 text-xs"
+            }
+          >
+            <p className="font-bold text-gray-900">
+              {f.nome}{" "}
+              <span
+                className={
+                  f.atual ? "font-semibold text-emerald-700" : "font-normal text-gray-500"
+                }
+              >
+                · {ROTULO_SITUACAO_FASE[f.situacao as SituacaoFase] ?? f.situacao}
+              </span>
+            </p>
+            <p className="mt-1 text-gray-700">
+              {formatarDataBrasilia(f.inicio)} até {formatarDataBrasilia(f.fim)}
+            </p>
+            {f.descricao && <p className="mt-1 text-gray-600">{f.descricao}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function Trilha({ trilha, posicoesDivulgadas }: { trilha: TrilhaPublicada; posicoesDivulgadas: boolean }) {
   return (
@@ -166,9 +205,13 @@ export default function VencedoresPublicoPage({ params }: { params: Promise<{ id
             }}
           />
         ) : !dados ? null : !dados.publicado ? (
-          <div className="text-xs text-amber-800 bg-amber-500/10 border border-amber-500/30 rounded-lg p-4">
-            Os vencedores desta edição ainda não foram publicados. Volte depois da publicação oficial dos resultados.
-          </div>
+          <>
+            <div className="text-xs text-amber-800 bg-amber-500/10 border border-amber-500/30 rounded-lg p-4">
+              Resultados em breve: os vencedores desta edição ainda não foram publicados. Acompanhe o cronograma
+              abaixo e volte depois da publicação oficial.
+            </div>
+            <Cronograma fases={dados.cronograma} />
+          </>
         ) : (
           <>
             <p className="text-xs text-gray-600">
@@ -188,6 +231,8 @@ export default function VencedoresPublicoPage({ params }: { params: Promise<{ id
                 <Trilha key={trilha.codigo} trilha={trilha} posicoesDivulgadas={dados.posicoes_divulgadas} />
               ))
             )}
+
+            <Cronograma fases={dados.cronograma} />
           </>
         )}
       </div>
