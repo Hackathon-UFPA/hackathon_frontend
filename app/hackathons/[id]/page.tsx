@@ -53,6 +53,7 @@ import {
 } from "@/lib/api";
 import { publico, type FaseCronograma, type PaginaPublica } from "@/lib/api-conteudo";
 import { rubricaPorFase } from "@/lib/api-comite-tecnico";
+import { resultadosPublicos } from "@/lib/api-publicacao-resultados";
 import ApoiadoresPublicos from "@/components/conteudo/ApoiadoresPublicos";
 import FaqPublica from "@/components/conteudo/FaqPublica";
 
@@ -208,6 +209,8 @@ export default function HackathonDetalhePage() {
   const [copiado, setCopiado] = useState(false);
   // O botão da rubrica só aparece quando alguma fase já foi publicada.
   const [temRubricaPublicada, setTemRubricaPublicada] = useState(false);
+  // O botão de vencedores só aparece depois da publicação oficial (BE-S7-03).
+  const [temVencedoresPublicados, setTemVencedoresPublicados] = useState(false);
 
   useEffect(() => {
     api
@@ -227,6 +230,10 @@ export default function HackathonDetalhePage() {
         ]).then((resultados) =>
           setTemRubricaPublicada(resultados.some((r) => r.status === "fulfilled"))
         );
+        resultadosPublicos
+          .obter(id)
+          .then((r) => setTemVencedoresPublicados(r.publicado))
+          .catch(() => {});
       })
       .catch((e: unknown) => {
         if (e instanceof ApiError && (e.status === 404 || e.status === 422)) setNaoEncontrado(true);
@@ -382,6 +389,11 @@ export default function HackathonDetalhePage() {
             {(status === "EM_AVALIACAO" || status === "FINALIZADO") && (
               <Link href={`/hackathons/${id}/resultado-final`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-600/40 bg-white px-5 py-3.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
                 <Trophy className="h-4 w-4" aria-hidden="true" /> Resultado final
+              </Link>
+            )}
+            {temVencedoresPublicados && (
+              <Link href={`/hackathons/${id}/vencedores`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/50 bg-amber-50 px-5 py-3.5 text-sm font-semibold text-amber-800 hover:bg-amber-100">
+                <Trophy className="h-4 w-4" aria-hidden="true" /> Vencedores e resultados
               </Link>
             )}
           </div>
@@ -611,3 +623,5 @@ export default function HackathonDetalhePage() {
     </main>
   );
 }
+
+
