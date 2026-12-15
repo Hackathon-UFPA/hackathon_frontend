@@ -11,6 +11,7 @@ import {
   type ProjetoFinalAdmin,
 } from "./api-avaliacao-tecnica";
 import {
+  entregas,
   marcosAdmin,
   type Marco,
 } from "./api-mentoria";
@@ -831,6 +832,8 @@ export interface MarcoMonitorado {
   prazo: string | null;
   status: string;
   obrigatorio: boolean;
+  entregues: number;
+  totalEquipes: number;
 }
 
 export interface DetalheMentoria {
@@ -884,6 +887,32 @@ export async function detalheMentoria(
 
   const lista = aprovadas.equipes ?? [];
 
+  const entregasPorEquipe = await Promise.all(
+  lista.map(async (equipe) => {
+    const equipeId = texto(equipe.equipe_id) ?? texto(equipe.id);
+    if (!equipeId) return { equipeId: null, lista: [] as Awaited<ReturnType<typeof entregas.listar>> };
+
+    return {
+      equipeId,
+      lista: await seguro<Awaited<ReturnType<typeof entregas.listar>>>(
+        entregas.listar(equipeId),
+        []
+      ),
+    };
+  })
+);
+
+const entregasPorMarco = new Map<string, Set<string>>();
+
+for (const item of entregasPorEquipe) {
+  if (!item.equipeId) continue;
+  for (const entrega of item.lista) {
+    const equipesDoMarco = entregasPorMarco.get(entrega.marco_id) ?? new Set<string>();
+    equipesDoMarco.add(item.equipeId);
+    entregasPorMarco.set(entrega.marco_id, equipesDoMarco);
+  }
+}
+
   const nomesPorMentor = new Map<string, string>();
 
   for (const mentor of mentores) {
@@ -917,16 +946,24 @@ export async function detalheMentoria(
     })
   );
 
-  const marcos: MarcoMonitorado[] = marcosBrutos.map((marco, indice) => ({
-    id: texto(marco.id) ?? `marco-${indice}`,
-    titulo:
-      texto(marco.titulo) ?? texto(marco.nome) ?? "Marco sem título",
+  const totalEquipes = lista.length;
+
+const marcos: MarcoMonitorado[] = marcosBrutos.map((marco, indice) => {
+  const id = texto(marco.id) ?? `marco-${indice}`;
+  const entregues = entregasPorMarco.get(id)?.size ?? 0;
+  const concluido = totalEquipes > 0 && entregues >= totalEquipes;
+
+  return {
+    id,
+    titulo: texto(marco.titulo) ?? texto(marco.nome) ?? "Marco sem título",
     descricao: texto(marco.descricao),
-    prazo:
-      texto(marco.prazo) ?? texto(marco.data_limite) ?? texto(marco.data),
-    status: (texto(marco.status) ?? "PENDENTE").toUpperCase(),
+    prazo: texto(marco.data_limite) ?? texto(marco.prazo) ?? texto(marco.data),
+    status: concluido ? "CONCLUIDO" : "PENDENTE",
     obrigatorio: marco.obrigatorio === true,
-  }));
+    entregues,
+    totalEquipes,
+  };
+});
 
   const semMentor = equipes.filter((e) => !e.mentor).length;
 

@@ -39,11 +39,10 @@ function SeloMarco({ marco }: { marco: MarcoMonitorado }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-        concluido
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${concluido
           ? "border-emerald-200 bg-emerald-50 text-emerald-800"
           : "border-amber-200 bg-amber-50 text-amber-800"
-      }`}
+        }`}
     >
       {concluido ? (
         <CheckCircle2 className="h-3 w-3" />
@@ -253,11 +252,10 @@ export default function MonitoramentoMentoriaPage() {
               <button
                 type="button"
                 onClick={() => setSomenteSemMentor((valor) => !valor)}
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                  somenteSemMentor
+                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${somenteSemMentor
                     ? "border border-amber-500 bg-amber-500 text-white"
                     : "border border-gray-300 bg-transparent text-gray-700 hover:border-gray-400"
-                }`}
+                  }`}
                 style={somenteSemMentor ? { color: "#ffffff" } : undefined}
               >
                 Somente sem mentor
@@ -340,11 +338,10 @@ export default function MonitoramentoMentoriaPage() {
                   return (
                     <div
                       key={marco.id}
-                      className={`rounded-2xl border border-l-4 bg-white p-4 shadow-sm ${
-                        concluido
+                      className={`rounded-2xl border border-l-4 bg-white p-4 shadow-sm ${concluido
                           ? "border-gray-200 border-l-emerald-500"
                           : "border-gray-200 border-l-amber-500"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="text-sm font-bold text-gray-900">
@@ -352,6 +349,12 @@ export default function MonitoramentoMentoriaPage() {
                         </h3>
                         <SeloMarco marco={marco} />
                       </div>
+
+                      {marco.descricao && (
+                        <p className="mt-2 line-clamp-2 text-xs text-gray-500">
+                          {marco.descricao}
+                        </p>
+                      )}
 
                       {marco.descricao && (
                         <p className="mt-2 line-clamp-2 text-xs text-gray-500">
