@@ -15,8 +15,10 @@ import {
   type Marco,
 } from "./api-mentoria";
 import {
+  mentoresAdmin,
   mentoria,
-  type EquipeAprovada,
+  type Atribuicao,
+  type Mentor,
 } from "./api-mentores";
 import {
   notaFinalAdmin,
@@ -27,7 +29,6 @@ import {
   resultadoAdmin,
   type ResultadoAvaliacao,
 } from "./api-resultado";
-
 
 
 
@@ -162,11 +163,8 @@ async function carregarMonitoramento(
 
   const semMentor = await Promise.all(
     equipes.map(async (equipe) => {
-      const atual = await seguro(
-        mentoria.atual(equipe.equipe_id),
-        null
-      );
-      return atual ? 0 : 1;
+      const atual = await seguro(mentoria.atual(equipe.equipe_id), null);
+return atual && !atual.encerrada_em ? 0 : 1;
     })
   );
 
@@ -306,7 +304,7 @@ async function carregarMonitoramento(
         : resultadoPodeHomologar
           ? "Pronto para homologar."
           : `${resultadoPendencias} pendência(s) para homologar.`,
-      href: "/admin/resultado",
+      href: "/admin/monitoramento/resultado",
     },
     {
       id: "mentoria",
@@ -323,7 +321,7 @@ async function carregarMonitoramento(
         equipes.length === 0
           ? "Aguarda equipes aprovadas."
           : `${marcosCriados} marco(s) e ${equipesSemMentorEtapa} equipe(s) sem mentor.`,
-      href: "/admin/mentoria/marcos",
+      href: "/admin/monitoramento/mentoria",
     },
     {
       id: "submissao-final",
@@ -714,5 +712,221 @@ export async function detalheEquipes(
     semMentor: equipes.filter((e) => !e.mentor).length,
     aprovadas: equipes.length,
     resultadoHomologado: aprovadas.homologado,
+  };
+}
+
+/* ─────────────────────────── Detalhe: resultado ─────────────────────────── */
+
+export interface PropostaResultado {
+  submissao_id: string;
+  equipe_nome: string | null;
+  titulo: string | null;
+  tema_titulo: string | null;
+  nota_media: string | number | null;
+  avaliadores_designados: number;
+  avaliacoes_enviadas: number;
+  completa: boolean;
+  aprovada: boolean | null;
+}
+
+export interface DetalheResultado {
+  hackathonId: string;
+  homologado: boolean;
+  podeHomologar: boolean;
+  pendencias: string[];
+  propostas: PropostaResultado[];
+  total: number;
+  avaliadas: number;
+  pendentes: number;
+  mediaGeral: number | null;
+  aprovadas: number;
+}
+
+type PendenciaResultado = string | { mensagem?: string | null; descricao?: string | null };
+
+export async function detalheResultado(
+  hackathonId: string
+): Promise<DetalheResultado> {
+  const resultado = await seguro<ResultadoAvaliacao | null>(
+    resultadoAdmin.consultar(hackathonId),
+    null
+  );
+
+  const propostas: PropostaResultado[] = (resultado?.propostas ?? [])
+    .map((p) => {
+      const designados = p.avaliadores_designados ?? 0;
+      const enviadas = p.avaliacoes_enviadas ?? 0;
+      const bruta = p as unknown as { aprovada?: boolean | null };
+
+      return {
+        submissao_id: p.submissao_id,
+        equipe_nome: p.equipe_nome ?? null,
+        titulo: p.titulo ?? null,
+        tema_titulo: p.tema_titulo ?? null,
+        nota_media: p.nota_media ?? null,
+        avaliadores_designados: designados,
+        avaliacoes_enviadas: enviadas,
+        completa: designados > 0 && enviadas >= designados,
+        aprovada: bruta.aprovada ?? null,
+      };
+    })
+    .sort((a, b) => {
+      const notaA = Number(a.nota_media ?? 0);
+      const notaB = Number(b.nota_media ?? 0);
+      return notaB - notaA;
+    });
+
+  const notas = propostas
+    .map((p) => Number(p.nota_media))
+    .filter((n) => Number.isFinite(n) && n > 0);
+
+  const mediaGeral =
+    notas.length > 0
+      ? notas.reduce((acc, n) => acc + n, 0) / notas.length
+      : null;
+
+  const pendencias = ((resultado?.pendencias ?? []) as PendenciaResultado[])
+    .map((p) =>
+      typeof p === "string" ? p : p.mensagem ?? p.descricao ?? null
+    )
+    .filter((p): p is string => Boolean(p));
+
+  return {
+    hackathonId,
+    homologado: resultado?.homologado ?? false,
+    podeHomologar: resultado?.pode_homologar ?? false,
+    pendencias,
+    propostas,
+    total: propostas.length,
+    avaliadas: propostas.filter((p) => p.completa).length,
+    pendentes: propostas.filter((p) => !p.completa).length,
+    mediaGeral,
+    aprovadas: propostas.filter((p) => p.aprovada === true).length,
+  };
+}
+
+/* ─────────────────────────── Detalhe: mentoria ─────────────────────────── */
+
+export interface EquipeComMentor {
+  id: string;
+  nome: string;
+  mentor: string | null;
+}
+
+export interface MarcoMonitorado {
+  id: string;
+  titulo: string;
+  descricao: string | null;
+  prazo: string | null;
+  status: string;
+  obrigatorio: boolean;
+}
+
+export interface DetalheMentoria {
+  hackathonId: string;
+  equipes: EquipeComMentor[];
+  marcos: MarcoMonitorado[];
+  totalEquipes: number;
+  comMentor: number;
+  semMentor: number;
+  totalMarcos: number;
+  marcosConcluidos: number;
+}
+
+type EquipeAprovadaMentoria = {
+  equipe_id?: string | null;
+  id?: string | null;
+  equipe_nome?: string | null;
+  nome?: string | null;
+  nome_equipe?: string | null;
+};
+
+type MarcoBruto = {
+  id?: string | null;
+  titulo?: string | null;
+  nome?: string | null;
+  descricao?: string | null;
+  prazo?: string | null;
+  data_limite?: string | null;
+  data?: string | null;
+  status?: string | null;
+  obrigatorio?: boolean | null;
+};
+
+export async function detalheMentoria(
+  hackathonId: string
+): Promise<DetalheMentoria> {
+  const [aprovadas, marcosBrutos, mentores] = await Promise.all([
+    seguro<{ homologado: boolean; equipes: EquipeAprovadaMentoria[] }>(
+      mentoria.equipesAprovadas(hackathonId) as unknown as Promise<{
+        homologado: boolean;
+        equipes: EquipeAprovadaMentoria[];
+      }>,
+      { homologado: false, equipes: [] }
+    ),
+    seguro<MarcoBruto[]>(
+      marcosAdmin.listar(hackathonId) as unknown as Promise<MarcoBruto[]>,
+      []
+    ),
+    seguro<Mentor[]>(mentoresAdmin.listarTodos(), []),
+  ]);
+
+  const lista = aprovadas.equipes ?? [];
+
+  const nomesPorMentor = new Map<string, string>();
+
+  for (const mentor of mentores) {
+    nomesPorMentor.set(
+      mentor.id,
+      texto(mentor.nome) ?? texto(mentor.email) ?? "Mentor"
+    );
+  }
+
+  const equipes: EquipeComMentor[] = await Promise.all(
+    lista.map(async (equipe, indice) => {
+      const equipeId = texto(equipe.equipe_id) ?? texto(equipe.id);
+
+      const atual = equipeId
+        ? await seguro<Atribuicao | null>(mentoria.atual(equipeId), null)
+        : null;
+
+      const vigente = atual && !atual.encerrada_em;
+
+      return {
+        id: equipeId ?? `equipe-${indice}`,
+        nome:
+          texto(equipe.equipe_nome) ??
+          texto(equipe.nome) ??
+          texto(equipe.nome_equipe) ??
+          "Equipe sem nome",
+        mentor: vigente
+          ? nomesPorMentor.get(atual.mentor_id) ?? "Mentor atribuído"
+          : null,
+      };
+    })
+  );
+
+  const marcos: MarcoMonitorado[] = marcosBrutos.map((marco, indice) => ({
+    id: texto(marco.id) ?? `marco-${indice}`,
+    titulo:
+      texto(marco.titulo) ?? texto(marco.nome) ?? "Marco sem título",
+    descricao: texto(marco.descricao),
+    prazo:
+      texto(marco.prazo) ?? texto(marco.data_limite) ?? texto(marco.data),
+    status: (texto(marco.status) ?? "PENDENTE").toUpperCase(),
+    obrigatorio: marco.obrigatorio === true,
+  }));
+
+  const semMentor = equipes.filter((e) => !e.mentor).length;
+
+  return {
+    hackathonId,
+    equipes,
+    marcos,
+    totalEquipes: equipes.length,
+    comMentor: equipes.length - semMentor,
+    semMentor,
+    totalMarcos: marcos.length,
+    marcosConcluidos: marcos.filter((m) => m.status === "CONCLUIDO").length,
   };
 }
