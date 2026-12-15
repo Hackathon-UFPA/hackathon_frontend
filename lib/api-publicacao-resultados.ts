@@ -17,6 +17,7 @@
 // - o link de apresentações online não é divulgado ao público (local vem nulo).
 
 import { request } from "./api";
+import type { FaseCronograma } from "./api-conteudo";
 import type { FormatoApresentacao } from "./api-finalistas";
 
 /* ───────────────────────────── Tipos do contrato ───────────────────────────── */
@@ -92,6 +93,8 @@ export interface ResultadosPublicos {
   publicado_em: string | null;
   posicoes_divulgadas: boolean;
   trilhas: TrilhaPublicada[];
+  /** Linha do tempo pública da edição, sempre atual (mesma de /cronograma). */
+  cronograma: FaseCronograma[];
 }
 
 /* ───────────────────────────── Endpoints ───────────────────────────── */
@@ -111,13 +114,3 @@ export const resultadosPublicos = {
   obter: (hackathonId: string) =>
     request<ResultadosPublicos>(`/publico/hackathons/${enc(hackathonId)}/resultados`, { auth: false }),
 };
-
-/* ───────────────────────────── Formatadores ───────────────────────────── */
-
-/** "5000.00" -> "R$ 5.000,00"; nulo/inválido -> null. */
-export function formatarValorPremio(valor: string | null | undefined): string | null {
-  if (!valor) return null;
-  const numero = Number(valor);
-  if (!Number.isFinite(numero)) return null;
-  return numero.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}

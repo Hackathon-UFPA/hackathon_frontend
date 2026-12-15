@@ -8,8 +8,8 @@ import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { btnPrimario, campo, dataHora, rotulo } from "@/components/mentores/ui";
 import { hackathons as hackathonsApi, type HackathonResponse } from "@/lib/api";
 import { ROTULO_FORMATO_APRESENTACAO } from "@/lib/api-finalistas";
+import { formatarValorPremio } from "@/lib/api-premiacao";
 import {
-  formatarValorPremio,
   publicacaoResultadosAdmin,
   type ConteudoPublicacao,
   type PublicacaoAdmin,
