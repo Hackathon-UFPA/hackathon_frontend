@@ -231,6 +231,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         icone: Award,
         papeis: ["ORGANIZADOR", "DEV"],
       },
+      {
+        href: "/admin/premiacao",
+        titulo: "Premiação",
+        descricao: "Prêmios por trilha e vencedores",
+        icone: Award,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
     ],
   },
   {
@@ -384,3 +391,5 @@ export function filtrarNavegacao(
     }))
     .filter((grupo) => grupo.itens.length > 0);
 }
+
+
