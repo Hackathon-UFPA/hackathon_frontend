@@ -52,10 +52,10 @@ function Item({
     return (
       <span
         title={item.descricao}
-        className="flex cursor-not-allowed items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm text-gray-600"
+        className="flex cursor-not-allowed items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-sm text-[var(--shell-texto-suave)]"
       >
         <Icone
-          className="h-4 w-4 shrink-0 text-gray-600"
+          className="h-4 w-4 shrink-0 text-[var(--shell-texto-suave)]"
           aria-hidden="true"
         />
 
@@ -73,15 +73,15 @@ function Item({
       aria-current={ativo ? "page" : undefined}
       className={`group relative flex items-center gap-3 overflow-hidden rounded-xl border px-3 py-2.5 text-sm transition-all duration-200 ${
         ativo
-          ? "border-emerald-500/30 bg-emerald-500/10 text-white"
-          : "border-transparent text-gray-400 hover:border-emerald-500/20 hover:bg-emerald-500/10 hover:text-emerald-100"
+          ? "border-emerald-500/30 bg-emerald-50 text-emerald-800"
+          : "border-transparent text-[var(--shell-texto-suave)] hover:border-emerald-500/20 hover:bg-emerald-50 hover:text-emerald-800"
       }`}
     >
       <span
         className={`absolute inset-y-2 left-0 w-0.5 rounded-full transition-all duration-200 ${
           ativo
-            ? "bg-emerald-400"
-            : "bg-transparent group-hover:bg-emerald-400/40"
+            ? "bg-emerald-500"
+            : "bg-transparent group-hover:bg-emerald-500/40"
         }`}
         aria-hidden="true"
       />
@@ -89,8 +89,8 @@ function Item({
       <Icone
         className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
           ativo
-            ? "text-emerald-400"
-            : "text-gray-500 group-hover:text-emerald-400"
+            ? "text-emerald-700"
+            : "text-[var(--shell-texto-suave)] group-hover:text-emerald-700"
         }`}
         aria-hidden="true"
       />
@@ -137,23 +137,20 @@ export default function AppSidebar({
   };
 
   const conteudo = (
-    <div className="flex h-full flex-col bg-[#0A1110]">
-      <div className="border-b border-emerald-900/40 p-5">
+    <div className="flex h-full flex-col bg-[var(--shell-fundo)]">
+      <div className="border-b border-[var(--shell-borda)] p-5">
         <div className="flex items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="flex min-w-0 items-center gap-3"
-          >
+          <Link href="/" className="flex min-w-0 items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white">
               {iniciais(nomeOrganizacao)}
             </span>
 
             <span className="min-w-0">
-              <span className="block truncate text-sm font-bold text-white">
+              <span className="block truncate text-sm font-bold text-[var(--shell-texto)]">
                 {nomeOrganizacao}
               </span>
 
-              <span className="block truncate text-xs text-gray-500">
+              <span className="block truncate text-xs text-[var(--shell-texto-suave)]">
                 {tipoOrganizacao ?? "Plataforma"}
               </span>
             </span>
@@ -164,7 +161,7 @@ export default function AppSidebar({
               type="button"
               onClick={onFechar}
               aria-label="Fechar menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--shell-borda)] bg-[var(--shell-fundo-2)] text-[var(--shell-texto-suave)] transition-colors hover:text-[var(--shell-texto)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -175,7 +172,7 @@ export default function AppSidebar({
       <nav className="flex-1 space-y-6 overflow-y-auto p-4">
         {grupos.map((grupo) => (
           <div key={grupo.titulo}>
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-gray-600">
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-[var(--shell-rotulo)]">
               {grupo.titulo}
             </p>
 
@@ -186,9 +183,7 @@ export default function AppSidebar({
                   item={item}
                   ativo={estaAtivo(item)}
                   pendentes={pendentes}
-                  onClique={
-                    variante === "mobile" ? onFechar : undefined
-                  }
+                  onClique={variante === "mobile" ? onFechar : undefined}
                 />
               ))}
             </div>
@@ -196,23 +191,23 @@ export default function AppSidebar({
         ))}
       </nav>
 
-      <div className="border-t border-emerald-900/40 p-4">
+      <div className="border-t border-[var(--shell-borda)] p-4">
         <Link
           href="/perfil"
           title="Meu perfil"
           aria-label="Meu perfil"
-          className="mb-3 flex items-center gap-3 rounded-xl bg-[#131D1C] p-3 transition-colors hover:bg-[#182423]"
+          className="mb-3 flex items-center gap-3 rounded-xl bg-[var(--shell-fundo-2)] p-3 transition-colors hover:bg-[var(--shell-fundo-3)]"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-xs font-bold text-emerald-300">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-xs font-bold text-emerald-700">
             {iniciais(nomeUsuario || emailUsuario)}
           </span>
 
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-semibold text-white">
+            <span className="block truncate text-xs font-semibold text-[var(--shell-texto)]">
               {nomeUsuario || emailUsuario}
             </span>
 
-            <span className="block truncate text-[10px] text-gray-500">
+            <span className="block truncate text-[10px] text-[var(--shell-texto-suave)]">
               {papel === "ORGANIZADOR"
                 ? "Organizador"
                 : papel === "COMITE_CIENTIFICO"
@@ -228,7 +223,7 @@ export default function AppSidebar({
             onSair();
             onFechar?.();
           }}
-          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-gray-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
+          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-[var(--shell-texto-suave)] transition-colors hover:bg-red-500/10 hover:text-red-600"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
           Sair
@@ -249,7 +244,7 @@ export default function AppSidebar({
         )}
 
         <div
-          className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transform border-r border-emerald-900/40 transition-transform duration-300 lg:hidden ${
+          className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transform border-r border-[var(--shell-borda)] transition-transform duration-300 lg:hidden ${
             aberto ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -260,7 +255,7 @@ export default function AppSidebar({
   }
 
   return (
-    <aside className="hidden w-72 shrink-0 flex-col border-r border-emerald-900/40 lg:flex">
+    <aside className="hidden w-72 shrink-0 flex-col border-r border-[var(--shell-borda)] lg:flex">
       {conteudo}
     </aside>
   );

@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Menu } from "lucide-react";
 import type { GrupoNavegacao } from "@/lib/navegacao";
 import AppSidebar from "./AppSidebar";
-  
+
 import type { PapelUsuario } from "@/lib/api";
 import NotificacoesSino from "@/components/notificacoes/NotificacoesSino";
 import AlternarTema from "@/components/layout/AlternarTema";
@@ -39,11 +38,7 @@ export default function AppShell({
   titulo,
   acoes,
 }: AppShellProps) {
-
   const [menuAberto, setMenuAberto] = useState(false);
-
-
-
 
   useEffect(() => {
     document.body.style.overflow = menuAberto ? "hidden" : "";
@@ -53,10 +48,9 @@ export default function AppShell({
   }, [menuAberto]);
 
   return (
-    <div className="min-h-screen bg-[#0A1110] text-gray-300">
+    <div className="app-shell min-h-screen bg-[var(--shell-fundo)] text-[var(--shell-texto)]">
       <div className="flex min-h-screen">
         <AppSidebar
-         
           navegacao={navegacao}
           papel={papel}
           nomeOrganizacao={nomeOrganizacao}
@@ -68,7 +62,6 @@ export default function AppShell({
         />
 
         <AppSidebar
-          
           navegacao={navegacao}
           papel={papel}
           nomeOrganizacao={nomeOrganizacao}
@@ -83,35 +76,30 @@ export default function AppShell({
         />
 
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 border-b border-emerald-900/40 bg-[#0A1110]/95 px-4 py-4 backdrop-blur sm:px-6">
+          <header className="sticky top-0 z-30 border-b border-[var(--shell-borda)] bg-[var(--shell-fundo)] px-4 py-4 backdrop-blur sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setMenuAberto(true)}
                   aria-label="Abrir menu"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-300 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--shell-borda)] bg-[var(--shell-fundo-2)] text-[var(--shell-texto-suave)] transition-colors hover:text-[var(--shell-texto)] lg:hidden"
                 >
                   <Menu className="h-5 w-5" aria-hidden="true" />
                 </button>
 
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-xs text-gray-500">
-                    <Link
-                      href="/"
-                      className="hover:text-emerald-400"
-                    >
+                  <p className="flex items-center gap-2 text-xs text-[var(--shell-texto-suave)]">
+                    <Link href="/" className="hover:text-emerald-700">
                       Início
                     </Link>
 
                     <span>/</span>
 
-                    <span className="truncate text-gray-300">
-                      {titulo}
-                    </span>
+                    <span className="truncate">{titulo}</span>
                   </p>
 
-                  <h1 className="mt-1 truncate text-xl font-bold text-white sm:text-2xl">
+                  <h1 className="mt-1 truncate text-xl font-bold text-emerald-800 sm:text-2xl">
                     {titulo}
                   </h1>
                 </div>
@@ -126,7 +114,7 @@ export default function AppShell({
             </div>
           </header>
 
-          <main className="p-4 sm:p-6">{children}</main>
+          <main className="bg-[var(--shell-conteudo)] p-4 sm:p-6">{children}</main>
         </div>
       </div>
     </div>
