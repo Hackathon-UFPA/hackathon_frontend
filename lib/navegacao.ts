@@ -253,6 +253,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         icone: FileDown,
         papeis: ["ORGANIZADOR", "DEV"],
       },
+      {
+        href: "/admin/auditoria",
+        titulo: "Trilha de auditoria",
+        descricao: "Quem fez o quê nos fluxos críticos",
+        icone: ShieldCheck,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
     ],
   },
   {
