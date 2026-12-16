@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, RefreshCw } from "lucide-react";
@@ -33,7 +33,7 @@ function BadgeSituacao({ situacao }: { situacao: SituacaoProposta }) {
   );
 }
 
-export default function MonitoramentoPropostasPage() {
+function ConteudoPropostas() {
   const params = useSearchParams();
   const idDaUrl = params.get("hackathon_id");
 
@@ -255,5 +255,14 @@ style={filtro === valor ? { color: "#ffffff" } : undefined}
         </>
       ) : null}
     </div>
+  );
+}
+
+
+export default function MonitoramentoPropostasPage() {
+  return (
+    <Suspense fallback={null}>
+      <ConteudoPropostas />
+    </Suspense>
   );
 }

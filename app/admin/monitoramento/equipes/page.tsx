@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   RefreshCw,
   UserX,
-  Users,
 } from "lucide-react";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import {
@@ -17,37 +16,17 @@ import {
   monitoramentoAdmin,
   type DetalheEquipes,
   type EdicaoResumo,
-  type EquipeMonitorada,
 } from "@/lib/api-monitoramento";
 
-type Filtro = "TODAS" | "HOMOLOGADAS" | "PENDENTES" | "SEM_MENTOR";
+type Filtro = "TODAS" | "COM_MENTOR" | "SEM_MENTOR";
 
 const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: "TODAS", rotulo: "Todas" },
-  { id: "HOMOLOGADAS", rotulo: "Homologadas" },
-  { id: "PENDENTES", rotulo: "Pendentes" },
+  { id: "COM_MENTOR", rotulo: "Com mentor" },
   { id: "SEM_MENTOR", rotulo: "Sem mentor" },
 ];
 
-function StatusEquipe({ equipe }: { equipe: EquipeMonitorada }) {
-  if (equipe.homologada) {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-        <CheckCircle2 className="h-3 w-3" />
-        Homologada
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-      <AlertTriangle className="h-3 w-3" />
-      Pendente
-    </span>
-  );
-}
-
-export default function MonitoramentoEquipesPage() {
+function ConteudoEquipes() {
   const params = useSearchParams();
   const idDaUrl = params.get("hackathon_id");
 
@@ -91,11 +70,8 @@ export default function MonitoramentoEquipesPage() {
 
   const equipesFiltradas = useMemo(() => {
     if (!detalhe) return [];
-    if (filtro === "HOMOLOGADAS") {
-      return detalhe.equipes.filter((e) => e.homologada);
-    }
-    if (filtro === "PENDENTES") {
-      return detalhe.equipes.filter((e) => !e.homologada);
+    if (filtro === "COM_MENTOR") {
+      return detalhe.equipes.filter((e) => e.mentor);
     }
     if (filtro === "SEM_MENTOR") {
       return detalhe.equipes.filter((e) => !e.mentor);
@@ -103,11 +79,14 @@ export default function MonitoramentoEquipesPage() {
     return detalhe.equipes;
   }, [detalhe, filtro]);
 
-  const cards = [
+  const cards: { rotulo: string; valor: number | string }[] = [
     { rotulo: "Equipes aprovadas", valor: detalhe?.total ?? 0 },
-    { rotulo: "Homologadas", valor: detalhe?.homologadas ?? 0 },
-    { rotulo: "Pendentes", valor: detalhe?.pendentes ?? 0 },
+    { rotulo: "Com mentor", valor: detalhe?.comMentor ?? 0 },
     { rotulo: "Sem mentor", valor: detalhe?.semMentor ?? 0 },
+    {
+      rotulo: "Resultado científico",
+      valor: detalhe?.resultadoHomologado ? "Homologado" : "Não homologado",
+    },
   ];
 
   return (
@@ -181,6 +160,16 @@ export default function MonitoramentoEquipesPage() {
             ))}
           </div>
 
+          {!detalhe.resultadoHomologado && (
+            <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+              <AlertTriangle className="h-4 w-4 text-amber-700" />
+              <p className="text-sm font-semibold text-amber-900">
+                O resultado científico ainda não foi homologado. As equipes
+                aprovadas aparecem aqui depois da homologação.
+              </p>
+            </div>
+          )}
+
           {detalhe.semMentor > 0 && (
             <div className="flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
               <UserX className="h-4 w-4 text-amber-700" />
@@ -218,10 +207,9 @@ export default function MonitoramentoEquipesPage() {
                 <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                   <tr>
                     <th className="px-4 py-3">Equipe</th>
-                    <th className="px-4 py-3">Membros</th>
+                    <th className="px-4 py-3">Proposta aprovada</th>
                     <th className="px-4 py-3">Mentor</th>
-                    <th className="px-4 py-3">Resultado</th>
-                    <th className="px-4 py-3">Homologação</th>
+                    <th className="px-4 py-3">Situação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -231,10 +219,12 @@ export default function MonitoramentoEquipesPage() {
                         {equipe.nome}
                       </td>
                       <td className="px-4 py-3 text-gray-700">
-                        <span className="inline-flex items-center gap-1">
-                          <Users className="h-3.5 w-3.5 text-gray-400" />
-                          {equipe.membros}
-                        </span>
+                        {equipe.titulo ?? "—"}
+                        {equipe.tema_titulo && (
+                          <span className="block text-xs text-gray-500">
+                            {equipe.tema_titulo}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-gray-700">
                         {equipe.mentor ?? (
@@ -244,18 +234,10 @@ export default function MonitoramentoEquipesPage() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        {equipe.aprovada_cientifica ? (
-                          <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                            Aprovada
-                          </span>
-                        ) : (
-                          <span className="text-xs text-gray-500">
-                            Sem resultado
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusEquipe equipe={equipe} />
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Aprovada e homologada
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -263,10 +245,12 @@ export default function MonitoramentoEquipesPage() {
                   {equipesFiltradas.length === 0 && (
                     <tr>
                       <td
-                        colSpan={5}
+                        colSpan={4}
                         className="px-4 py-8 text-center text-sm text-gray-500"
                       >
-                        Nenhuma equipe neste filtro.
+                        {detalhe.resultadoHomologado
+                          ? "Nenhuma equipe neste filtro."
+                          : "Nenhuma equipe aprovada ainda — o resultado aguarda homologação."}
                       </td>
                     </tr>
                   )}
@@ -283,5 +267,14 @@ export default function MonitoramentoEquipesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+
+export default function MonitoramentoEquipesPage() {
+  return (
+    <Suspense fallback={null}>
+      <ConteudoEquipes />
+    </Suspense>
   );
 }

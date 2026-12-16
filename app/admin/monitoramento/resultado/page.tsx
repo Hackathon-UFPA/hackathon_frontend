@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -57,7 +57,7 @@ function SeloProposta({ proposta }: { proposta: PropostaResultado }) {
   );
 }
 
-export default function MonitoramentoResultadoPage() {
+function ConteudoResultado() {
   const params = useSearchParams();
   const idDaUrl = params.get("hackathon_id");
 
@@ -350,5 +350,14 @@ export default function MonitoramentoResultadoPage() {
         </div>
       )}
     </div>
+  );
+}
+
+
+export default function MonitoramentoResultadoPage() {
+  return (
+    <Suspense fallback={null}>
+      <ConteudoResultado />
+    </Suspense>
   );
 }

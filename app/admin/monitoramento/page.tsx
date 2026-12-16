@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -191,7 +191,7 @@ function EtapaCard({
   );
 }
 
-export default function MonitoramentoPage() {
+function ConteudoPrincipal() {
   const params = useSearchParams();
   const idDaUrl = params.get("hackathon_id");
 
@@ -498,5 +498,14 @@ export default function MonitoramentoPage() {
         </div>
       )}
     </div>
+  );
+}
+
+
+export default function MonitoramentoPage() {
+  return (
+    <Suspense fallback={null}>
+      <ConteudoPrincipal />
+    </Suspense>
   );
 }
