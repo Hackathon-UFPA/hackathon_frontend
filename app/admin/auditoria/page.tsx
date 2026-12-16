@@ -7,6 +7,7 @@ import { ArrowRight, ScrollText, Search } from "lucide-react";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { btnPrimario, btnSecundario, campo, dataHora, rotulo } from "@/components/mentores/ui";
 import { hackathons as hackathonsApi, type HackathonResponse } from "@/lib/api";
+import { ROTULO_PAPEL } from "@/lib/api-admin";
 import {
   ACOES_AUDITORIA,
   auditoriaAdmin,
@@ -105,8 +106,9 @@ function ConteudoAuditoria() {
 
   useEffect(() => {
     if (!pronto || !user) return;
+    // Só as edições da organização: o backend recusa a de outra organização.
     hackathonsApi
-      .listar()
+      .daMinhaOrganizacao()
       .then((lista) => {
         setEdicoes(lista);
         const inicial = lista.find((h) => h.id === hackathonParam)?.id ?? "";
@@ -239,7 +241,7 @@ function ConteudoAuditoria() {
         </div>
       </section>
 
-      <ApiErrorAlert erro={erro} />
+      {erro !== null && <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />}
 
       <section className={cartao}>
         <h2 className="flex items-center gap-2 text-base font-bold text-gray-900">
@@ -265,7 +267,9 @@ function ConteudoAuditoria() {
                   {ev.ator_id ? (
                     <>
                       {ev.ator_nome ?? "Conta excluída"}
-                      {ev.ator_papel && <span className="text-gray-500"> ({ev.ator_papel})</span>}
+                      {ev.ator_papel && (
+                        <span className="text-gray-500"> ({ROTULO_PAPEL[ev.ator_papel] ?? ev.ator_papel})</span>
+                      )}
                     </>
                   ) : (
                     "Plataforma (automático)"
@@ -316,3 +320,4 @@ export default function AuditoriaPage() {
     </Suspense>
   );
 }
+
