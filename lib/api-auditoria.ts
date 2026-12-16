@@ -17,7 +17,8 @@ export type FluxoAuditoria =
   | "PREMIACAO"
   | "EXPORTACAO"
   | "PAINEL"
-  | "COMUNICACAO";
+  | "COMUNICACAO"
+  | "USUARIO";
 
 export const ROTULO_FLUXO: Record<FluxoAuditoria, string> = {
   EQUIPE: "Equipes",
@@ -29,7 +30,8 @@ export const ROTULO_FLUXO: Record<FluxoAuditoria, string> = {
   PREMIACAO: "Premiação",
   EXPORTACAO: "Exportações",
   PAINEL: "Painel",
-  COMUNICACAO: "Comunicados",
+  COMUNICACAO: "Comunicação",
+  USUARIO: "Usuários",
 };
 
 export type ReferenciaAuditoria =
@@ -42,7 +44,8 @@ export type ReferenciaAuditoria =
   | "MENTOR"
   | "PREMIO"
   | "EXPORTACAO"
-  | "COMUNICADO";
+  | "COMUNICADO"
+  | "USUARIO";
 
 export const ROTULO_REFERENCIA: Record<ReferenciaAuditoria, string> = {
   EQUIPE: "Equipe",
@@ -55,6 +58,7 @@ export const ROTULO_REFERENCIA: Record<ReferenciaAuditoria, string> = {
   PREMIO: "Prêmio",
   EXPORTACAO: "Exportação",
   COMUNICADO: "Comunicado",
+  USUARIO: "Usuário",
 };
 
 /** Ações conhecidas da trilha (`app/const/auditoria.py`); ação nova cai no rótulo genérico. */
@@ -113,6 +117,10 @@ export const ACOES_AUDITORIA = [
   "COMUNICADO_PUBLICADO",
   "COMUNICADO_CANCELADO",
   "COMUNICADO_DESTINATARIOS_CONSULTADOS",
+  "USUARIO_CADASTRADO",
+  "USUARIO_ALTERADO",
+  "USUARIO_DESATIVADO",
+  "USUARIO_REATIVADO",
 ] as const;
 
 /** "RESULTADO_FINAL_HOMOLOGADO" → "Resultado final homologado". */
@@ -168,4 +176,3 @@ export const auditoriaAdmin = {
   consultar: (filtros: FiltrosAuditoria = {}) =>
     request<TrilhaDeAuditoria>("/admin/auditoria", { query: { ...filtros } }),
 };
-
