@@ -230,8 +230,9 @@ function ConteudoExportacoes() {
 
   useEffect(() => {
     if (!pronto || !user) return;
+    // Só as edições da organização: o backend recusa exportar edição de outra organização (403).
     hackathonsApi
-      .listar()
+      .daMinhaOrganizacao()
       .then((lista) => {
         setEdicoes(lista);
         const inicial =
@@ -338,7 +339,7 @@ function ConteudoExportacoes() {
         </select>
       </div>
 
-      <ApiErrorAlert erro={erro} />
+      {erro !== null && <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />}
       {aviso && (
         <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
