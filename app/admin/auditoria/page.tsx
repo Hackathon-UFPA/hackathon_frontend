@@ -142,7 +142,8 @@ function ConteudoAuditoria() {
         <h1 className="text-xl font-bold text-gray-900">Trilha de auditoria</h1>
         <p className="mt-1 text-sm text-gray-600">
           Quem fez o quê, quando e em qual registro, nos fluxos críticos da edição — equipes, propostas, avaliações,
-          resultados, fases, mentoria, premiação, exportações e consultas ao painel. A trilha é só de leitura: eventos
+          resultados, fases, mentoria, premiação, exportações, comunicados, contas de usuários e consultas ao painel.
+          A trilha é só de leitura: eventos
           não podem ser alterados nem apagados. Senha, token, e-mail, nota e parecer nunca entram nela.
         </p>
       </header>

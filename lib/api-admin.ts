@@ -65,7 +65,8 @@ export type TipoEmail =
   | "EQUIPE_HOMOLOGADA"
   | "PROTOCOLO_PROPOSTA"
   | "RESULTADO_PROPOSTA"
-  | "ATRIBUICAO_MENTOR";
+  | "ATRIBUICAO_MENTOR"
+  | "COMPROVANTE_CONFERIDO";
 
 export const ROTULO_STATUS_EMAIL: Record<StatusEmail, string> = {
   PENDENTE: "Na fila",
@@ -77,13 +78,14 @@ export const ROTULO_STATUS_EMAIL: Record<StatusEmail, string> = {
 export const ROTULO_TIPO_EMAIL: Record<TipoEmail, string> = {
   CONFIRMACAO_EMAIL: "Confirmação de e-mail",
   RECUPERACAO_SENHA: "Recuperação de senha",
-  DEFINICAO_SENHA: "Acesso de mentor",
+  DEFINICAO_SENHA: "Definição de senha",
   CONVITE_EQUIPE: "Convite para equipe",
   INSCRICAO_CONCLUIDA: "Inscrição concluída",
   EQUIPE_HOMOLOGADA: "Equipe homologada",
   PROTOCOLO_PROPOSTA: "Protocolo da proposta",
   RESULTADO_PROPOSTA: "Resultado da proposta",
   ATRIBUICAO_MENTOR: "Atribuição de mentor",
+  COMPROVANTE_CONFERIDO: "Comprovante conferido",
 };
 
 /** Nunca traz o corpo da mensagem. */

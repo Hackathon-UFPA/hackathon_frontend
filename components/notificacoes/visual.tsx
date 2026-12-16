@@ -9,6 +9,7 @@ import {
   FileText,
   GraduationCap,
   Mail,
+  Megaphone,
   MessageSquare,
   Trophy,
   UserCheck,
@@ -28,6 +29,7 @@ const ICONE: Record<TipoNotificacao, LucideIcon> = {
   MENTOR: GraduationCap,
   CHAT: MessageSquare,
   PRAZO: Clock,
+  COMUNICADO: Megaphone,
 };
 
 const COR: Record<TipoNotificacao, string> = {
@@ -41,6 +43,7 @@ const COR: Record<TipoNotificacao, string> = {
   MENTOR: "bg-amber-50 text-amber-700",
   CHAT: "bg-sky-50 text-sky-700",
   PRAZO: "bg-orange-50 text-orange-700",
+  COMUNICADO: "bg-sky-50 text-sky-700",
 };
 
 export function IconeNotificacao({ n, tamanho = "md" }: { n: Notificacao; tamanho?: "sm" | "md" }) {

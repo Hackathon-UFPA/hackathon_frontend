@@ -919,7 +919,8 @@ export const admin = {
   cadastrarUsuario: (dados: {
     email: string;
     papel: PapelUsuario;
-    senha: string;
+    /** Opcional só para Comitê Técnico e Comitê Científico (RF08): sem senha, a pessoa recebe o e-mail DEFINICAO_SENHA e define a própria. */
+    senha?: string;
     nome?: string | null;
     instituicao?: string | null;
     curso?: string | null;
