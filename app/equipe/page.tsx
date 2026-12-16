@@ -369,7 +369,7 @@ function ConteudoPainelEquipe() {
       <section className="flex flex-col justify-between gap-4 rounded-2xl border border-gray-200 bg-gray-50 p-5 shadow-lg backdrop-blur-md md:flex-row md:items-center">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-            Contexto de Edição e Equipe (EQP-03)
+            Sua equipe
           </p>
 
           <p className="mt-0.5 text-xs text-gray-600">

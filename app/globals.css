@@ -38,6 +38,21 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Tipografia: as variáveis vêm de app/layout.tsx */
+@theme inline {
+  --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Urucum do logo, um tom mais fechado para texto branco passar no contraste */
+@theme { --color-urucum: #B4552F; }
+
+@layer base {
+  h1, h2 { font-family: var(--font-titulo), var(--font-corpo), ui-sans-serif, sans-serif; letter-spacing: -0.01em; }
+}
+
+/* Áreas logadas: rótulos em caixa alta viram texto normal, mais fácil de ler */
+.area-app :is(p, label, span, th, dt, h2, h3, h4, legend).uppercase { text-transform: none; letter-spacing: normal; }
+
 :root {
   --fundo-pagina: #f6f9f8;
 
