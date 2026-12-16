@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -34,8 +34,16 @@ function formatarData(valor: string | null) {
   });
 }
 
+const ROTULO_SITUACAO_MARCO: Record<MarcoMonitorado["situacao"], string> = {
+  CONCLUIDO: "Concluído",
+  EM_ANDAMENTO: "Em andamento",
+  PENDENTE: "Pendente",
+  ENCERRADO: "Encerrado sem entregas",
+  FINAL: "Marco final",
+};
+
 function SeloMarco({ marco }: { marco: MarcoMonitorado }) {
-  const concluido = marco.status === "CONCLUIDO";
+  const concluido = marco.situacao === "CONCLUIDO";
 
   return (
     <span
@@ -49,12 +57,12 @@ function SeloMarco({ marco }: { marco: MarcoMonitorado }) {
       ) : (
         <Clock3 className="h-3 w-3" />
       )}
-      {concluido ? "Concluído" : "Pendente"}
+      {ROTULO_SITUACAO_MARCO[marco.situacao]}
     </span>
   );
 }
 
-export default function MonitoramentoMentoriaPage() {
+function ConteudoMentoria() {
   const params = useSearchParams();
   const idDaUrl = params.get("hackathon_id");
 
@@ -333,7 +341,7 @@ export default function MonitoramentoMentoriaPage() {
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {detalhe.marcos.map((marco) => {
                   const prazo = formatarData(marco.prazo);
-                  const concluido = marco.status === "CONCLUIDO";
+                  const concluido = marco.situacao === "CONCLUIDO";
 
                   return (
                     <div
@@ -356,12 +364,6 @@ export default function MonitoramentoMentoriaPage() {
                         </p>
                       )}
 
-                      {marco.descricao && (
-                        <p className="mt-2 line-clamp-2 text-xs text-gray-500">
-                          {marco.descricao}
-                        </p>
-                      )}
-
                       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                         {prazo && (
                           <span className="inline-flex items-center gap-1">
@@ -369,9 +371,12 @@ export default function MonitoramentoMentoriaPage() {
                             {prazo}
                           </span>
                         )}
-                        {marco.obrigatorio && (
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">
-                            Obrigatório
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">
+                          {marco.tipo === "FINAL" ? "Final" : "Parcial"}
+                        </span>
+                        {marco.tipo === "PARCIAL" && (
+                          <span>
+                            {marco.entregues}/{marco.totalEquipes} entregas
                           </span>
                         )}
                       </div>
@@ -390,5 +395,14 @@ export default function MonitoramentoMentoriaPage() {
         </div>
       )}
     </div>
+  );
+}
+
+
+export default function MonitoramentoMentoriaPage() {
+  return (
+    <Suspense fallback={null}>
+      <ConteudoMentoria />
+    </Suspense>
   );
 }

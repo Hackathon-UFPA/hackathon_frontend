@@ -13,12 +13,16 @@ import {
 import {
   entregas,
   marcosAdmin,
+  ordenarCalendario,
+  situacaoMarco,
   type Marco,
+  type TipoMarco,
 } from "./api-mentoria";
 import {
   mentoresAdmin,
   mentoria,
   type Atribuicao,
+  type EquipeAprovada,
   type Mentor,
 } from "./api-mentores";
 import {
@@ -35,13 +39,12 @@ import {
 
 /* ───────────────────────────── Tipos ───────────────────────────── */
 
-type EquipeAprovada = {
-  equipe_id?: string | null;
-  id?: string | null;
-  equipe_nome?: string | null;
-  nome?: string | null;
-  nome_equipe?: string | null;
-};
+/* Contratos conferidos campo a campo contra o backend:
+   - EquipeAprovada (api-mentores): equipe_id, equipe_nome, titulo, tema_titulo;
+     a lista vem vazia enquanto o resultado não é homologado (homologado=false).
+   - Atribuicao: só mentor_id identifica o mentor; nome vem de mentoresAdmin.
+   - Marco: id, titulo, descricao, data_limite, ordem, tipo (PARCIAL|FINAL);
+     não tem status nem obrigatorio — a situação vem das entregas. */
 
 export interface EdicaoResumo {
   id: string;
@@ -92,8 +95,6 @@ export interface ResumoMonitoramento {
 
 /* ───────────────────────────── Apoio ───────────────────────────── */
 
-const vazio = <T,>(valor: T) => valor;
-
 async function seguro<T>(promessa: Promise<T>, fallback: T): Promise<T> {
   try {
     return await promessa;
@@ -137,7 +138,6 @@ async function carregarMonitoramento(
 ): Promise<ResumoMonitoramento> {
   const [
     resultado,
-    designacoes,
     marcos,
     aprovadas,
     tecnica,
@@ -147,10 +147,6 @@ async function carregarMonitoramento(
     seguro<ResultadoAvaliacao | null>(
       resultadoAdmin.consultar(hackathonId),
       null
-    ),
-    seguro<PropostaDesignadaAdmin[]>(
-      distribuicaoApi.designacoes(hackathonId),
-      []
     ),
     seguro<Marco[]>(marcosAdmin.listar(hackathonId), []),
     seguro<{ homologado: boolean; equipes: EquipeAprovada[] }>(
@@ -172,10 +168,7 @@ async function carregarMonitoramento(
 
   const semMentor = await Promise.all(
   equipes.map(async (equipe) => {
-    const equipeId = equipe.equipe_id ?? equipe.id;
-    if (!equipeId) return 1;
-
-    const atual = await seguro(mentoria.atual(equipeId), null);
+    const atual = await seguro(mentoria.atual(equipe.equipe_id), null);
     return atual && !atual.encerrada_em ? 0 : 1;
   })
 );
@@ -606,123 +599,76 @@ export async function detalhePropostas(
 export interface EquipeMonitorada {
   id: string;
   nome: string;
-  lider: string | null;
-  email_lider: string | null;
-  instituicao: string | null;
-  membros: number;
-  homologada: boolean;
+  /** Título da proposta aprovada no resultado científico. */
+  titulo: string | null;
+  tema_titulo: string | null;
   mentor: string | null;
-  aprovada_cientifica: boolean;
 }
 
 export interface DetalheEquipes {
   hackathonId: string;
   equipes: EquipeMonitorada[];
   total: number;
-  homologadas: number;
-  pendentes: number;
+  comMentor: number;
   semMentor: number;
-  aprovadas: number;
+  /** A homologação é do resultado inteiro, não por equipe; sem homologação a lista vem vazia. */
   resultadoHomologado: boolean;
 }
-
-type EquipeAprovadaBruta = {
-  equipe_id?: string | null;
-  id?: string | null;
-  nome?: string | null;
-  nome_equipe?: string | null;
-  equipe_nome?: string | null;
-  lider?: string | { nome?: string | null; email?: string | null } | null;
-  lider_nome?: string | null;
-  lider_email?: string | null;
-  instituicao?: string | null;
-  membros?: unknown[] | null;
-};
 
 function texto(valor: unknown): string | null {
   return typeof valor === "string" && valor.trim().length > 0 ? valor : null;
 }
 
-function nomeDoMentor(valor: unknown): string | null {
-  if (!valor || typeof valor !== "object") return null;
-
-  const objeto = valor as Record<string, unknown>;
-  const mentor = objeto.mentor;
-
-  if (mentor && typeof mentor === "object") {
-    const nome = (mentor as Record<string, unknown>).nome;
-    if (typeof nome === "string" && nome.trim()) return nome;
+async function nomesDosMentores(): Promise<Map<string, string>> {
+  const mentores = await seguro<Mentor[]>(mentoresAdmin.listarTodos(), []);
+  const nomes = new Map<string, string>();
+  for (const mentor of mentores) {
+    nomes.set(mentor.id, texto(mentor.nome) ?? texto(mentor.email) ?? "Mentor");
   }
+  return nomes;
+}
 
-  return texto(objeto.mentor_nome) ?? texto(objeto.nome);
+/** Nome do mentor vigente da equipe; null quando não há atribuição vigente. */
+async function mentorVigente(
+  equipeId: string,
+  nomes: Map<string, string>
+): Promise<string | null> {
+  const atual = await seguro<Atribuicao | null>(mentoria.atual(equipeId), null);
+  if (!atual || atual.encerrada_em) return null;
+  return nomes.get(atual.mentor_id) ?? "Mentor atribuído";
 }
 
 export async function detalheEquipes(
   hackathonId: string
 ): Promise<DetalheEquipes> {
-  const aprovadas = await seguro<{
-    homologado: boolean;
-    equipes: EquipeAprovadaBruta[];
-  }>(
-    mentoria.equipesAprovadas(hackathonId) as unknown as Promise<{
-      homologado: boolean;
-      equipes: EquipeAprovadaBruta[];
-    }>,
-    { homologado: false, equipes: [] }
-  );
+  const [aprovadas, nomes] = await Promise.all([
+    seguro<{ homologado: boolean; equipes: EquipeAprovada[] }>(
+      mentoria.equipesAprovadas(hackathonId),
+      { homologado: false, equipes: [] }
+    ),
+    nomesDosMentores(),
+  ]);
 
   const lista = aprovadas.equipes ?? [];
 
-  console.log("EQUIPES APROVADAS:", lista);
-
-  const mentores = await Promise.all(
-    lista.map(async (equipe) => {
-      const id = texto(equipe.equipe_id) ?? texto(equipe.id);
-      if (!id) return null;
-
-      const atual = await seguro<unknown>(mentoria.atual(id), null);
-      return nomeDoMentor(atual);
-    })
+  const equipes: EquipeMonitorada[] = await Promise.all(
+    lista.map(async (equipe) => ({
+      id: equipe.equipe_id,
+      nome: texto(equipe.equipe_nome) ?? "Equipe sem nome",
+      titulo: texto(equipe.titulo),
+      tema_titulo: texto(equipe.tema_titulo),
+      mentor: await mentorVigente(equipe.equipe_id, nomes),
+    }))
   );
 
-  const equipes: EquipeMonitorada[] = lista.map((equipe, indice) => {
-    const liderObjeto =
-      equipe.lider && typeof equipe.lider === "object" ? equipe.lider : null;
-
-    return {
-      id:
-        texto(equipe.equipe_id) ??
-        texto(equipe.id) ??
-        `equipe-${indice}`,
-      nome:
-        texto(equipe.equipe_nome) ??
-        texto(equipe.nome) ??
-        texto(equipe.nome_equipe) ??
-        "Equipe sem nome",
-      lider:
-        liderObjeto?.nome ??
-        equipe.lider_nome ??
-        texto(equipe.lider) ??
-        null,
-      email_lider: liderObjeto?.email ?? equipe.lider_email ?? null,
-      instituicao: equipe.instituicao ?? null,
-      membros: Array.isArray(equipe.membros) ? equipe.membros.length : 0,
-      homologada: aprovadas.homologado,
-      mentor: mentores[indice] ?? null,
-      aprovada_cientifica: true,
-    };
-  });
-
-  const homologadas = equipes.filter((e) => e.homologada).length;
+  const semMentor = equipes.filter((e) => !e.mentor).length;
 
   return {
     hackathonId,
     equipes,
     total: equipes.length,
-    homologadas,
-    pendentes: equipes.length - homologadas,
-    semMentor: equipes.filter((e) => !e.mentor).length,
-    aprovadas: equipes.length,
+    comMentor: equipes.length - semMentor,
+    semMentor,
     resultadoHomologado: aprovadas.homologado,
   };
 }
@@ -825,13 +771,20 @@ export interface EquipeComMentor {
   mentor: string | null;
 }
 
+export type SituacaoMarcoMonitorado =
+  | "CONCLUIDO"
+  | "EM_ANDAMENTO"
+  | "PENDENTE"
+  | "ENCERRADO"
+  | "FINAL";
+
 export interface MarcoMonitorado {
   id: string;
   titulo: string;
   descricao: string | null;
-  prazo: string | null;
-  status: string;
-  obrigatorio: boolean;
+  prazo: string;
+  tipo: TipoMarco;
+  situacao: SituacaoMarcoMonitorado;
   entregues: number;
   totalEquipes: number;
 }
@@ -847,134 +800,90 @@ export interface DetalheMentoria {
   marcosConcluidos: number;
 }
 
-type EquipeAprovadaMentoria = {
-  equipe_id?: string | null;
-  id?: string | null;
-  equipe_nome?: string | null;
-  nome?: string | null;
-  nome_equipe?: string | null;
-};
-
-type MarcoBruto = {
-  id?: string | null;
-  titulo?: string | null;
-  nome?: string | null;
-  descricao?: string | null;
-  prazo?: string | null;
-  data_limite?: string | null;
-  data?: string | null;
-  status?: string | null;
-  obrigatorio?: boolean | null;
-};
-
 export async function detalheMentoria(
   hackathonId: string
 ): Promise<DetalheMentoria> {
-  const [aprovadas, marcosBrutos, mentores] = await Promise.all([
-    seguro<{ homologado: boolean; equipes: EquipeAprovadaMentoria[] }>(
-      mentoria.equipesAprovadas(hackathonId) as unknown as Promise<{
-        homologado: boolean;
-        equipes: EquipeAprovadaMentoria[];
-      }>,
+  const [aprovadas, marcos, nomes] = await Promise.all([
+    seguro<{ homologado: boolean; equipes: EquipeAprovada[] }>(
+      mentoria.equipesAprovadas(hackathonId),
       { homologado: false, equipes: [] }
     ),
-    seguro<MarcoBruto[]>(
-      marcosAdmin.listar(hackathonId) as unknown as Promise<MarcoBruto[]>,
-      []
-    ),
-    seguro<Mentor[]>(mentoresAdmin.listarTodos(), []),
+    seguro<Marco[]>(marcosAdmin.listar(hackathonId), []),
+    nomesDosMentores(),
   ]);
 
   const lista = aprovadas.equipes ?? [];
-
-  const entregasPorEquipe = await Promise.all(
-  lista.map(async (equipe) => {
-    const equipeId = texto(equipe.equipe_id) ?? texto(equipe.id);
-    if (!equipeId) return { equipeId: null, lista: [] as Awaited<ReturnType<typeof entregas.listar>> };
-
-    return {
-      equipeId,
-      lista: await seguro<Awaited<ReturnType<typeof entregas.listar>>>(
-        entregas.listar(equipeId),
-        []
-      ),
-    };
-  })
-);
-
-const entregasPorMarco = new Map<string, Set<string>>();
-
-for (const item of entregasPorEquipe) {
-  if (!item.equipeId) continue;
-  for (const entrega of item.lista) {
-    const equipesDoMarco = entregasPorMarco.get(entrega.marco_id) ?? new Set<string>();
-    equipesDoMarco.add(item.equipeId);
-    entregasPorMarco.set(entrega.marco_id, equipesDoMarco);
-  }
-}
-
-  const nomesPorMentor = new Map<string, string>();
-
-  for (const mentor of mentores) {
-    nomesPorMentor.set(
-      mentor.id,
-      texto(mentor.nome) ?? texto(mentor.email) ?? "Mentor"
-    );
-  }
-
-  const equipes: EquipeComMentor[] = await Promise.all(
-    lista.map(async (equipe, indice) => {
-      const equipeId = texto(equipe.equipe_id) ?? texto(equipe.id);
-
-      const atual = equipeId
-        ? await seguro<Atribuicao | null>(mentoria.atual(equipeId), null)
-        : null;
-
-      const vigente = atual && !atual.encerrada_em;
-
-      return {
-        id: equipeId ?? `equipe-${indice}`,
-        nome:
-          texto(equipe.equipe_nome) ??
-          texto(equipe.nome) ??
-          texto(equipe.nome_equipe) ??
-          "Equipe sem nome",
-        mentor: vigente
-          ? nomesPorMentor.get(atual.mentor_id) ?? "Mentor atribuído"
-          : null,
-      };
-    })
-  );
-
   const totalEquipes = lista.length;
 
-const marcos: MarcoMonitorado[] = marcosBrutos.map((marco, indice) => {
-  const id = texto(marco.id) ?? `marco-${indice}`;
-  const entregues = entregasPorMarco.get(id)?.size ?? 0;
-  const concluido = totalEquipes > 0 && entregues >= totalEquipes;
+  const [equipes, entregasPorEquipe] = await Promise.all([
+    Promise.all(
+      lista.map(async (equipe) => ({
+        id: equipe.equipe_id,
+        nome: texto(equipe.equipe_nome) ?? "Equipe sem nome",
+        mentor: await mentorVigente(equipe.equipe_id, nomes),
+      }))
+    ),
+    Promise.all(
+      lista.map(async (equipe) => ({
+        equipeId: equipe.equipe_id,
+        lista: await seguro(entregas.listar(equipe.equipe_id), []),
+      }))
+    ),
+  ]);
 
-  return {
-    id,
-    titulo: texto(marco.titulo) ?? texto(marco.nome) ?? "Marco sem título",
-    descricao: texto(marco.descricao),
-    prazo: texto(marco.data_limite) ?? texto(marco.prazo) ?? texto(marco.data),
-    status: concluido ? "CONCLUIDO" : "PENDENTE",
-    obrigatorio: marco.obrigatorio === true,
-    entregues,
-    totalEquipes,
-  };
-});
+  const entregasPorMarco = new Map<string, Set<string>>();
+  for (const item of entregasPorEquipe) {
+    for (const entrega of item.lista) {
+      const equipesDoMarco =
+        entregasPorMarco.get(entrega.marco_id) ?? new Set<string>();
+      equipesDoMarco.add(item.equipeId);
+      entregasPorMarco.set(entrega.marco_id, equipesDoMarco);
+    }
+  }
+
+  const marcosMonitorados: MarcoMonitorado[] = ordenarCalendario(marcos).map(
+    (marco) => {
+      const entregues = entregasPorMarco.get(marco.id)?.size ?? 0;
+
+      let situacao: SituacaoMarcoMonitorado;
+      if (marco.tipo === "FINAL") {
+        situacao = "FINAL";
+      } else if (totalEquipes > 0 && entregues >= totalEquipes) {
+        situacao = "CONCLUIDO";
+      } else if (entregues > 0) {
+        situacao = "EM_ANDAMENTO";
+      } else {
+        situacao =
+          situacaoMarco(marco, undefined) === "ENCERRADO"
+            ? "ENCERRADO"
+            : "PENDENTE";
+      }
+
+      return {
+        id: marco.id,
+        titulo: marco.titulo,
+        descricao: texto(marco.descricao),
+        prazo: marco.data_limite,
+        tipo: marco.tipo,
+        situacao,
+        entregues,
+        totalEquipes,
+      };
+    }
+  );
 
   const semMentor = equipes.filter((e) => !e.mentor).length;
 
   return {
     hackathonId,
     equipes,
-    marcos,
-    totalEquipes: equipes.length,
-    comMentor: equipes.length - semMentor,
+    marcos: marcosMonitorados,
+    totalEquipes,
+    comMentor: totalEquipes - semMentor,
     semMentor,
-    totalMarcos: marcos.length,
-    marcosConcluidos: marcos.filter((m) => m.status === "CONCLUIDO").length,
+    totalMarcos: marcosMonitorados.length,
+    marcosConcluidos: marcosMonitorados.filter(
+      (m) => m.situacao === "CONCLUIDO"
+    ).length,
   };
 }
