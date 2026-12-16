@@ -454,7 +454,7 @@ function ConteudoRubrica() {
 
             {publicada && (
               <p className="text-xs text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-3">
-                Rubrica publicada: não pode mais ser alterada (RN09). Ela já aparece para as equipes e é usada
+                Rubrica publicada: não pode mais ser alterada. Ela já aparece para as equipes e é usada
                 pelos avaliadores{fase === "PROJETO_FINAL" ? " do Comitê Técnico" : ""}.
               </p>
             )}

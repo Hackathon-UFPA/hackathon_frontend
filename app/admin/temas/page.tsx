@@ -183,8 +183,8 @@ function ConteudoTemas() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 mb-1">Temas da Proposta</h1>
           <p className="text-xs text-gray-600">
-            Só os temas <strong className="text-emerald-700">ativos</strong> aparecem para o líder escolher em
-            /proposta. Cada tema precisa de título, descrição e pelo menos um ODS.
+            Só os temas <strong className="text-emerald-700">ativos</strong> aparecem para o líder escolher
+            na proposta. Cada tema precisa de título, descrição e pelo menos um ODS.
           </p>
         </div>
 

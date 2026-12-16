@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import AccessibilityBar from "@/components/AccessibilityBar";
 
 import Rodape from "@/components/layout/Rodape";
@@ -8,6 +9,10 @@ import { MARCA } from "@/lib/marca";
 import "./globals.css";
 import AppHeaderPlataforma from "@/components/layout/AppHeaderPlataforma";
 
+
+// Fontes servidas pelo próprio site (next/font): Figtree no texto, Bricolage Grotesque nos títulos.
+const fonteTexto = Figtree({ subsets: ["latin"], display: "swap", variable: "--font-corpo" });
+const fonteTitulo = Bricolage_Grotesque({ subsets: ["latin"], display: "swap", variable: "--font-titulo" });
 
 export const metadata: Metadata = {
   title: MARCA.nome,
@@ -23,7 +28,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className="scroll-smooth"
+      className={`scroll-smooth ${fonteTexto.variable} ${fonteTitulo.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased bg-[#F6F9F8] selection:bg-emerald-500/30">

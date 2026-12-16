@@ -282,7 +282,7 @@ function Conteudo() {
                 <p className="mt-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   A avaliação desta edição começou sem os pesos configurados. A API recusa a configuração tardia, então a
-                  nota final não pode ser calculada. A regularização depende de decisão da organização (RN20).
+                  nota final não pode ser calculada. A regularização depende de decisão da organização.
                 </p>
               ) : (
                 <div className="mt-4 space-y-3">

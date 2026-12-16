@@ -72,9 +72,9 @@ const LIMITE_FILA = 200;
 function Indicador({ rotulo, valor, detalhe, icone: Icone, destaque }: { rotulo: string; valor: string; detalhe?: string; icone: LucideIcon; destaque?: boolean }) {
   return (
     <div className={`rounded-2xl border p-5 ${destaque ? "border-amber-200 bg-amber-50" : "border-gray-200 bg-white"}`}>
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{rotulo}</p>
-        <Icone className={`h-5 w-5 ${destaque ? "text-amber-600" : "text-emerald-600"}`} aria-hidden="true" />
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm font-semibold text-gray-600">{rotulo}</p>
+        <Icone className={`h-5 w-5 shrink-0 ${destaque ? "text-amber-600" : "text-emerald-600"}`} aria-hidden="true" />
       </div>
       <p className={`mt-2 text-3xl font-extrabold ${destaque ? "text-amber-800" : "text-gray-900"}`}>{valor}</p>
       {detalhe && <p className="mt-1 text-xs text-gray-500">{detalhe}</p>}
@@ -171,7 +171,7 @@ export default function AdminDashboardPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
               {org ? ROTULO_TIPO_ORGANIZACAO[org.tipo] : "Painel"}
             </p>
-            <h1 className="truncate text-2xl font-extrabold text-gray-900 sm:text-3xl">{nomeOrg}</h1>
+            <h1 className="break-words text-2xl font-extrabold text-gray-900 sm:text-3xl">{nomeOrg}</h1>
             <p className="text-sm text-gray-600">
               Olá, {user.nome?.split(" ")[0] || user.email}
               <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
