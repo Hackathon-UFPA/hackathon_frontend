@@ -94,6 +94,10 @@ export default function AdminOrganizacaoPage() {
     });
   };
 
+  // Comitê Técnico e Comitê Científico recebem convite por e-mail (RF08):
+  // a pessoa define a própria senha pelo link, sem senha inicial.
+  const ehComite = novo.papel === "COMITE_TECNICO" || novo.papel === "COMITE_CIENTIFICO";
+
   const cadastrar = (e: React.FormEvent) => {
     e.preventDefault();
     if (!novo.papel) return;
@@ -101,10 +105,14 @@ export default function AdminOrganizacaoPage() {
       const u = await admin.cadastrarUsuario({
         nome: novo.nome.trim(),
         email: novo.email.toLowerCase().trim(),
-        senha: novo.senha,
+        ...(ehComite ? {} : { senha: novo.senha }),
         papel: novo.papel as PapelUsuario,
       });
-      setOk(`${u.nome || u.email} cadastrado como ${ROTULO_PAPEL[u.papel] ?? u.papel}. Passe a senha inicial para a pessoa entrar.`);
+      setOk(
+        ehComite
+          ? `${u.nome || u.email} cadastrado como ${ROTULO_PAPEL[u.papel] ?? u.papel}. Enviamos um e-mail com um link temporário para a pessoa definir a própria senha; se o link vencer, ela pode pedir outro em “Esqueci minha senha”.`
+          : `${u.nome || u.email} cadastrado como ${ROTULO_PAPEL[u.papel] ?? u.papel}. Passe a senha inicial para a pessoa entrar.`,
+      );
       setNovo({ ...NOVO_USUARIO, papel: novo.papel });
     });
   };
@@ -117,7 +125,7 @@ export default function AdminOrganizacaoPage() {
         </Link>
         <h1 className="text-2xl font-bold text-gray-900">Organização e equipe</h1>
 
-        {erro && <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />}
+        {erro !== null && <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />}
         {ok && (
           <div role="status" className="p-3 rounded-lg text-xs border bg-emerald-500/10 border-emerald-500/30 text-emerald-700">
             {ok}
@@ -163,14 +171,24 @@ export default function AdminOrganizacaoPage() {
               <h2 className="text-sm font-bold text-gray-900">Adicionar à equipe</h2>
               <p className="text-xs text-gray-600 mt-1">
                 Organizadores, avaliadores do Comitê Científico e Comitê Técnico. A conta já nasce
-                ativa e ligada a {org?.nome ?? "sua organização"}. Mentores são convidados em{" "}
+                ativa e ligada a {org?.nome ?? "sua organização"}. Quem entra para um comitê recebe um
+                e-mail com link para definir a própria senha. Mentores são convidados em{" "}
                 <Link href="/admin/mentores" className="font-semibold text-emerald-700 hover:underline">Mentores</Link>.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className={lbl} htmlFor="u-papel">Perfil</label>
-                <select id="u-papel" className={inp} value={novo.papel} onChange={(e) => setNovo({ ...novo, papel: e.target.value as PapelUsuario })}>
+                <select
+                  id="u-papel"
+                  className={inp}
+                  value={novo.papel}
+                  onChange={(e) => {
+                    const papel = e.target.value as PapelUsuario;
+                    const comite = papel === "COMITE_TECNICO" || papel === "COMITE_CIENTIFICO";
+                    setNovo({ ...novo, papel, senha: comite ? "" : novo.senha });
+                  }}
+                >
                   {perfis.map((p) => <option key={p} value={p}>{ROTULO_PAPEL[p] ?? p}</option>)}
                 </select>
               </div>
@@ -182,12 +200,22 @@ export default function AdminOrganizacaoPage() {
                 <label className={lbl} htmlFor="u-email">E-mail</label>
                 <input id="u-email" type="email" required className={inp} value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} />
               </div>
-              <div>
-                <label className={lbl} htmlFor="u-senha">Senha inicial</label>
-                <input id="u-senha" type="text" required minLength={8} autoComplete="off" className={inp} value={novo.senha} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} />
-              </div>
+              {ehComite ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                  Sem senha inicial: ao cadastrar, enviamos um e-mail com um link temporário para a
+                  pessoa definir a própria senha. Se o link vencer, ela pode pedir outro em
+                  “Esqueci minha senha”.
+                </div>
+              ) : (
+                <div>
+                  <label className={lbl} htmlFor="u-senha">Senha inicial</label>
+                  <input id="u-senha" type="text" required minLength={8} autoComplete="off" className={inp} value={novo.senha} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} />
+                </div>
+              )}
             </div>
-            <p className="text-[11px] text-gray-500">Senha: 8 a 128 caracteres, com ao menos uma letra e um número.</p>
+            {!ehComite && (
+              <p className="text-[11px] text-gray-500">Senha: 8 a 128 caracteres, com ao menos uma letra e um número.</p>
+            )}
             <button type="submit" disabled={salvando} className={btn}>Cadastrar</button>
           </form>
         )}

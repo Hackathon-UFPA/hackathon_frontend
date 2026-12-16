@@ -28,7 +28,8 @@ export type TipoNotificacao =
   | "FINALISTA"
   | "MENTOR"
   | "CHAT"
-  | "PRAZO";
+  | "PRAZO"
+  | "COMUNICADO";
 
 export const ROTULO_TIPO_NOTIFICACAO: Record<TipoNotificacao, string> = {
   CONVITE: "Convite",
@@ -41,6 +42,7 @@ export const ROTULO_TIPO_NOTIFICACAO: Record<TipoNotificacao, string> = {
   MENTOR: "Mentoria",
   CHAT: "Mensagem",
   PRAZO: "Prazo",
+  COMUNICADO: "Comunicado",
 };
 
 export interface ReferenciaNotificacao {
@@ -136,9 +138,22 @@ export function linkDaNotificacao(n: Notificacao, papel?: PapelUsuario | null): 
     case "FINALISTA":
       return equipeId ? `/equipe?aba=resultado-final&equipe_id=${id(equipeId)}` : "/equipe?aba=resultado-final";
     case "ACEITE":
-    case "INSCRICAO":
     case "MENTOR":
       return equipeId ? `/equipe?equipe_id=${id(equipeId)}` : "/equipe";
+    case "INSCRICAO": {
+      // Comprovante conferido (BE-S7-14): o motivo e o reenvio ficam no perfil,
+      // e o aviso não traz equipe_id. Inscrição concluída e equipe homologada
+      // seguem para a equipe.
+      const evento = typeof dados.evento === "string" ? dados.evento : "";
+      if (
+        evento === "COMPROVANTE_APROVADO" ||
+        evento === "COMPROVANTE_RECUSADO" ||
+        n.referencia?.tipo === "COMPROVANTE"
+      ) {
+        return "/perfil";
+      }
+      return equipeId ? `/equipe?equipe_id=${id(equipeId)}` : "/equipe";
+    }
     default:
       return null;
   }
