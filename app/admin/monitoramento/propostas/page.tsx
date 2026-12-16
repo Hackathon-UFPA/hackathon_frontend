@@ -12,7 +12,6 @@ import {
   ROTULO_SITUACAO_PROPOSTA,
   type DetalhePropostas,
   type EdicaoResumo,
-  type PropostaMonitorada,
   type SituacaoProposta,
 } from "@/lib/api-monitoramento";
 
