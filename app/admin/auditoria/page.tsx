@@ -211,7 +211,7 @@ function ConteudoAuditoria() {
             <label className={rotulo} htmlFor="aud-ref-id">
               ID do registro
             </label>
-            <input
+            <input maxLength={100}
               id="aud-ref-id"
               className={campo}
               value={referenciaId}

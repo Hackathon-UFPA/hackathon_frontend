@@ -156,7 +156,7 @@ function CartaoConjunto({
               <label className={rotulo} htmlFor={`exp-${item.conjunto}-trilha_codigo`}>
                 Código da trilha
               </label>
-              <input
+              <input maxLength={100}
                 id={`exp-${item.conjunto}-trilha_codigo`}
                 className={campo}
                 value={filtros.trilha_codigo ?? ""}

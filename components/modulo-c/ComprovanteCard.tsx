@@ -241,7 +241,7 @@ export function ComprovanteCard({
             className="block w-full text-xs text-[#5C574F] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#1B4332] file:text-white file:font-bold file:cursor-pointer"
           />
           <div className="flex flex-col sm:flex-row gap-2.5">
-            <input
+            <input maxLength={2048}
               id="novo-comprovante-url"
               type="url"
               aria-label="Ou informe o link HTTPS do comprovante"

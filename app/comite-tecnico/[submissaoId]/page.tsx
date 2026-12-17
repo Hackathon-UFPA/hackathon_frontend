@@ -390,7 +390,7 @@ export default function AvaliarProjetoFinalPage({ params }: { params: Promise<{ 
                             <label className={lbl} htmlFor={`nota-${c.id}`}>
                               Nota ({c.escala_min} a {c.escala_max})
                             </label>
-                            <input
+                            <input maxLength={10}
                               id={`nota-${c.id}`}
                               inputMode="decimal"
                               className={`${inp} ${errosNotas[c.id] ? "border-red-500/60" : ""}`}

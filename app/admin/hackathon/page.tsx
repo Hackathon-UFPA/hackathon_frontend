@@ -26,6 +26,7 @@ import {
   Save,
   X,
 } from "lucide-react";
+import { campoNome } from "@/lib/validacao";
 
 const STATUS: { valor: StatusHackathon; rotulo: string }[] = [
   { valor: "RASCUNHO", rotulo: "Rascunho" },
@@ -677,7 +678,7 @@ function GerenciarHackathon() {
                     <label className={lbl} htmlFor="h-nome">
                       Nome
                     </label>
-                    <input
+                    <input {...campoNome}
                       id="h-nome"
                       className={inp}
                       maxLength={255}

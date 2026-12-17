@@ -718,7 +718,7 @@ export function EditorProposta({
               3. Resumo Executivo, Problema, Metodologia e Impacto{" "}
               <span className="text-rose-400">*</span>
             </label>
-            <textarea
+            <textarea maxLength={10000}
               id="campo-descricao"
               rows={7}
               disabled={!formularioEditavel}
@@ -781,7 +781,7 @@ export function EditorProposta({
               5. Bases de Dados Utilizadas ou Previstas{" "}
               <span className="text-rose-400">*</span>
             </label>
-            <textarea
+            <textarea maxLength={2000}
               id="campo-bases"
               rows={3}
               disabled={!formularioEditavel}
@@ -801,7 +801,7 @@ export function EditorProposta({
               6. Link de Documento Complementar (Opcional)
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <input
+              <input maxLength={2048}
                 id="campo-doc"
                 type="url"
                 disabled={!formularioEditavel}

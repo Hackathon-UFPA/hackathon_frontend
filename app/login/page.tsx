@@ -18,6 +18,7 @@ import {
   type TipoOrganizacao,
 } from "@/lib/api";
 import { inscricoesAbertas } from "@/components/plataforma/hackathon-util";
+import { campoNome } from "@/lib/validacao";
 
 const inp =
   "w-full bg-[#F6F9F8] border border-gray-300 rounded-lg p-3 text-gray-900 focus:border-emerald-500 focus:outline-none text-sm";
@@ -281,7 +282,7 @@ function AuthPageContent() {
         {aba === "login" && (
           <form onSubmit={handleLogin} className="space-y-4">
             <Campo label="E-mail *" erro={fields.email}>
-              <input required type="email" autoComplete="email" className={inp} value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} />
+              <input maxLength={254} required type="email" autoComplete="email" className={inp} value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} />
             </Campo>
             <Campo label="Senha *" erro={fields.senha}>
               <input required type="password" autoComplete="current-password" className={inp} value={login.senha} onChange={(e) => setLogin({ ...login, senha: e.target.value })} />
@@ -346,10 +347,10 @@ function AuthPageContent() {
               O comprovante vai para a organização deste hackathon. Para outro, use a mesma conta depois.
             </p>
             <Campo label="Nome completo *" erro={fields.nome}>
-              <input required autoComplete="name" className={inp} value={cad.nome} onChange={(e) => setCad({ ...cad, nome: e.target.value })} />
+              <input {...campoNome} required autoComplete="name" className={inp} value={cad.nome} onChange={(e) => setCad({ ...cad, nome: e.target.value })} />
             </Campo>
             <Campo label="E-mail *" erro={fields.email}>
-              <input required type="email" autoComplete="email" className={inp} value={cad.email} onChange={(e) => setCad({ ...cad, email: e.target.value })} />
+              <input maxLength={254} required type="email" autoComplete="email" className={inp} value={cad.email} onChange={(e) => setCad({ ...cad, email: e.target.value })} />
             </Campo>
             <Campo label="Senha *" erro={fields.senha} dica={DICA_SENHA}>
               <input required type="password" autoComplete="new-password" minLength={8} className={inp} value={cad.senha} onChange={(e) => setCad({ ...cad, senha: e.target.value })} />
@@ -385,23 +386,23 @@ function AuthPageContent() {
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-[1fr_6rem] gap-3">
                   <Campo label="Instituição *" erro={fields.instituicao}>
-                    <input required className={inp} value={cad.instituicao} onChange={(e) => setCad({ ...cad, instituicao: e.target.value })} />
+                    <input maxLength={255} required className={inp} value={cad.instituicao} onChange={(e) => setCad({ ...cad, instituicao: e.target.value })} />
                   </Campo>
                   <Campo label="Período *" erro={fields.periodo}>
                     <input required type="number" min={1} className={inp} value={cad.periodo} onChange={(e) => setCad({ ...cad, periodo: e.target.value })} />
                   </Campo>
                 </div>
                 <Campo label="Curso *" erro={fields.curso}>
-                  <input required className={inp} value={cad.curso} onChange={(e) => setCad({ ...cad, curso: e.target.value })} />
+                  <input maxLength={255} required className={inp} value={cad.curso} onChange={(e) => setCad({ ...cad, curso: e.target.value })} />
                 </Campo>
               </>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Campo label="Organização *" erro={fields.organizacao}>
-                  <input required autoComplete="organization" placeholder="Empresa ou instituição" className={inp} value={cad.organizacao} onChange={(e) => setCad({ ...cad, organizacao: e.target.value })} />
+                  <input {...campoNome} required autoComplete="organization" placeholder="Empresa ou instituição" className={inp} value={cad.organizacao} onChange={(e) => setCad({ ...cad, organizacao: e.target.value })} />
                 </Campo>
                 <Campo label="Cargo *" erro={fields.cargo}>
-                  <input required autoComplete="organization-title" className={inp} value={cad.cargo} onChange={(e) => setCad({ ...cad, cargo: e.target.value })} />
+                  <input maxLength={255} required autoComplete="organization-title" className={inp} value={cad.cargo} onChange={(e) => setCad({ ...cad, cargo: e.target.value })} />
                 </Campo>
               </div>
             )}
@@ -462,7 +463,7 @@ function AuthPageContent() {
               inscrições, equipes, temas, avaliação e resultado.
             </p>
             <Campo label="Nome da organização *" erro={f("organizacao.nome")}>
-              <input required className={inp} value={org.nome} onChange={(e) => setOrg({ ...org, nome: e.target.value })} />
+              <input {...campoNome} required className={inp} value={org.nome} onChange={(e) => setOrg({ ...org, nome: e.target.value })} />
             </Campo>
             <Campo label="Tipo *" erro={f("organizacao.tipo")}>
               <select className={inp} value={org.tipo} onChange={(e) => setOrg({ ...org, tipo: e.target.value as TipoOrganizacao })}>
@@ -474,7 +475,7 @@ function AuthPageContent() {
               </select>
             </Campo>
             <Campo label="Site" erro={f("organizacao.site")}>
-              <input type="url" placeholder="https://" className={inp} value={org.site} onChange={(e) => setOrg({ ...org, site: e.target.value })} />
+              <input maxLength={2048} type="url" placeholder="https://" className={inp} value={org.site} onChange={(e) => setOrg({ ...org, site: e.target.value })} />
             </Campo>
             <Campo label="Sobre a organização" erro={f("organizacao.descricao")}>
               <textarea rows={2} maxLength={2000} className={inp} value={org.descricao} onChange={(e) => setOrg({ ...org, descricao: e.target.value })} />
@@ -484,10 +485,10 @@ function AuthPageContent() {
               Responsável (primeiro organizador)
             </p>
             <Campo label="Seu nome *">
-              <input required autoComplete="name" className={inp} value={org.responsavelNome} onChange={(e) => setOrg({ ...org, responsavelNome: e.target.value })} />
+              <input {...campoNome} required autoComplete="name" className={inp} value={org.responsavelNome} onChange={(e) => setOrg({ ...org, responsavelNome: e.target.value })} />
             </Campo>
             <Campo label="E-mail *" erro={fields.email}>
-              <input required type="email" autoComplete="email" className={inp} value={org.email} onChange={(e) => setOrg({ ...org, email: e.target.value })} />
+              <input maxLength={254} required type="email" autoComplete="email" className={inp} value={org.email} onChange={(e) => setOrg({ ...org, email: e.target.value })} />
             </Campo>
             <Campo label="Senha *" erro={fields.senha} dica={DICA_SENHA}>
               <input required type="password" autoComplete="new-password" minLength={8} className={inp} value={org.senha} onChange={(e) => setOrg({ ...org, senha: e.target.value })} />

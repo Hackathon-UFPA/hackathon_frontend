@@ -531,7 +531,7 @@ function ConteudoRubrica() {
                       <label className={lbl} htmlFor={`peso-${l.chave}`}>
                         Peso (%) *
                       </label>
-                      <input
+                      <input maxLength={10}
                         id={`peso-${l.chave}`}
                         className={inp}
                         inputMode="decimal"
@@ -578,7 +578,7 @@ function ConteudoRubrica() {
                     <label className={lbl} htmlFor={`desc-${l.chave}`}>
                       Descrição *
                     </label>
-                    <textarea
+                    <textarea maxLength={5000}
                       id={`desc-${l.chave}`}
                       rows={2}
                       className={`${inp} resize-none`}

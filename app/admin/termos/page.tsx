@@ -399,7 +399,7 @@ function TermosConteudo() {
             </div>
             <div>
               <label className={lbl} htmlFor="url">Ou link do documento</label>
-              <input id="url" type="url" placeholder="https://..." className={inp} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
+              <input maxLength={2048} id="url" type="url" placeholder="https://..." className={inp} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
               <p className="mt-1 text-[11px] text-gray-500">
                 Informe o texto, o link (https) ou os dois.{editando && " Tipo e versão não mudam depois de criados."}
               </p>

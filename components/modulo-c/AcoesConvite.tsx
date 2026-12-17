@@ -12,6 +12,7 @@ import {
   montarCorrecao,
   type ConviteComReenvio,
 } from "@/lib/api-convites";
+import { campoNome } from "@/lib/validacao";
 
 /**
  * Dados de reenvio dos convites da equipe (o painel não traz `reenvios` nem
@@ -194,7 +195,7 @@ function ModalCorrecao({
           <label htmlFor={`${tituloId}-nome`} className="block text-xs font-semibold text-[#3D3A35]">
             Nome
           </label>
-          <input
+          <input {...campoNome}
             id={`${tituloId}-nome`}
             autoFocus
             maxLength={255}
@@ -208,7 +209,7 @@ function ModalCorrecao({
           <label htmlFor={`${tituloId}-email`} className="block text-xs font-semibold text-[#3D3A35]">
             E-mail
           </label>
-          <input
+          <input maxLength={254}
             id={`${tituloId}-email`}
             type="email"
             value={email}

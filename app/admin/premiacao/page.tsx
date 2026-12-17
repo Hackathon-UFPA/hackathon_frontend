@@ -110,7 +110,7 @@ function CamposPremio({
         <label className={rotulo} htmlFor={`${idBase}-valor`}>
           Valor (opcional)
         </label>
-        <input
+        <input maxLength={20}
           id={`${idBase}-valor`}
           className={campo}
           value={form.valor}

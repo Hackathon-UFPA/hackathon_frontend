@@ -39,6 +39,7 @@ import {
   type TipoIntegrante,
 } from "@/lib/api-participante";
 import { inscricoesAbertas } from "@/components/plataforma/hackathon-util";
+import { campoNome } from "@/lib/validacao";
 
 const ROTULO_PAPEL: Record<PapelUsuario, string> = {
   PARTICIPANTE: "Participante",
@@ -315,6 +316,7 @@ function DadosPessoais({
 
   const campo = (chave: keyof typeof form) => ({
     className: inp,
+    maxLength: 255,
     value: form[chave],
     onChange: (evento: React.ChangeEvent<HTMLInputElement>) =>
       setForm((atual) => ({
@@ -340,7 +342,7 @@ function DadosPessoais({
 
       <form onSubmit={salvar} className="space-y-4">
         <Campo label="Nome completo *" erro={fields.nome}>
-          <input
+          <input {...campoNome}
             required
             autoComplete="name"
             {...campo("nome")}
@@ -507,7 +509,7 @@ function Email({ usuario }: { usuario: Usuario }) {
         </p>
 
         <Campo label="Novo e-mail *" erro={fields.novo_email}>
-          <input
+          <input maxLength={254}
             required
             type="email"
             autoComplete="email"

@@ -312,7 +312,7 @@ function Formulario({
         <label htmlFor={`${id}-repo`} className={rotulo}>
           Repositório do projeto (GitHub público)
         </label>
-        <input
+        <input maxLength={2048}
           id={`${id}-repo`}
           type="url"
           inputMode="url"

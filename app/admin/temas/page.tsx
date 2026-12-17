@@ -302,7 +302,7 @@ function ConteudoTemas() {
             </div>
             <div>
               <label className={lbl}>Descrição *</label>
-              <textarea
+              <textarea maxLength={5000}
                 required
                 rows={3}
                 className={`${inp} resize-none`}
@@ -312,7 +312,7 @@ function ConteudoTemas() {
             </div>
             <div>
               <label className={lbl}>Contexto (opcional)</label>
-              <textarea
+              <textarea maxLength={5000}
                 rows={2}
                 className={`${inp} resize-none`}
                 value={form.contexto}

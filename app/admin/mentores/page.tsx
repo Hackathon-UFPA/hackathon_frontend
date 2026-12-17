@@ -44,6 +44,7 @@ import {
   type SituacaoMentor,
 } from "@/lib/api-mentores";
 import { useSession } from "@/lib/useSession";
+import { campoNome } from "@/lib/validacao";
 
 type Filtro = "TODOS" | SituacaoMentor;
 const FILTROS: { id: Filtro; rotulo: string }[] = [
@@ -148,12 +149,12 @@ function NovoMentor({
       <form onSubmit={enviar} className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="n-nome" className={rotulo}>Nome completo</label>
-          <input id="n-nome" required maxLength={255} className={campo} value={form.nome} onChange={set("nome")} />
+          <input {...campoNome} id="n-nome" required maxLength={255} className={campo} value={form.nome} onChange={set("nome")} />
           {fields.nome && <p className="mt-1 text-xs text-red-600">{fields.nome}</p>}
         </div>
         <div>
           <label htmlFor="n-email" className={rotulo}>E-mail</label>
-          <input id="n-email" type="email" required className={campo} value={form.email} onChange={set("email")} />
+          <input maxLength={254} id="n-email" type="email" required className={campo} value={form.email} onChange={set("email")} />
           {fields.email && <p className="mt-1 text-xs text-red-600">{fields.email}</p>}
         </div>
         <div>
@@ -360,11 +361,11 @@ function DetalheMentor({
         <form onSubmit={salvarEdicao} className="mt-4 grid gap-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4 sm:grid-cols-2">
           <div>
             <label htmlFor="e-nome" className={rotulo}>Nome</label>
-            <input id="e-nome" required maxLength={255} className={campo} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+            <input {...campoNome} id="e-nome" required maxLength={255} className={campo} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
           </div>
           <div>
             <label htmlFor="e-email" className={rotulo}>E-mail</label>
-            <input id="e-email" type="email" required className={campo} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <input maxLength={254} id="e-email" type="email" required className={campo} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </div>
           <div>
             <label htmlFor="e-empresa" className={rotulo}>Empresa de origem</label>
@@ -686,7 +687,7 @@ export default function AdminMentoresPage() {
         <label className="relative">
           <span className="sr-only">Buscar mentor</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-          <input
+          <input maxLength={100}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por nome, e-mail, empresa ou área"

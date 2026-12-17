@@ -12,6 +12,7 @@ import {
   type TipoOrganizacao,
 } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
+import { campoNome } from "@/lib/validacao";
 
 const inp =
   "w-full bg-[#F6F9F8] border border-gray-300 rounded-lg p-2.5 text-gray-900 focus:border-emerald-500 focus:outline-none text-sm";
@@ -139,7 +140,7 @@ export default function AdminOrganizacaoPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className={lbl} htmlFor="org-nome">Nome</label>
-                  <input id="org-nome" required maxLength={255} className={inp} value={formOrg.nome} onChange={(e) => setFormOrg({ ...formOrg, nome: e.target.value })} />
+                  <input {...campoNome} id="org-nome" required maxLength={255} className={inp} value={formOrg.nome} onChange={(e) => setFormOrg({ ...formOrg, nome: e.target.value })} />
                 </div>
                 <div>
                   <label className={lbl} htmlFor="org-tipo">Tipo</label>
@@ -152,7 +153,7 @@ export default function AdminOrganizacaoPage() {
               </div>
               <div>
                 <label className={lbl} htmlFor="org-site">Site</label>
-                <input id="org-site" type="url" className={inp} value={formOrg.site} onChange={(e) => setFormOrg({ ...formOrg, site: e.target.value })} />
+                <input maxLength={2048} id="org-site" type="url" className={inp} value={formOrg.site} onChange={(e) => setFormOrg({ ...formOrg, site: e.target.value })} />
               </div>
               <div>
                 <label className={lbl} htmlFor="org-desc">Sobre</label>
@@ -194,11 +195,11 @@ export default function AdminOrganizacaoPage() {
               </div>
               <div>
                 <label className={lbl} htmlFor="u-nome">Nome</label>
-                <input id="u-nome" required className={inp} value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} />
+                <input {...campoNome} id="u-nome" required className={inp} value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} />
               </div>
               <div>
                 <label className={lbl} htmlFor="u-email">E-mail</label>
-                <input id="u-email" type="email" required className={inp} value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} />
+                <input maxLength={254} id="u-email" type="email" required className={inp} value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} />
               </div>
               {ehComite ? (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
@@ -209,7 +210,7 @@ export default function AdminOrganizacaoPage() {
               ) : (
                 <div>
                   <label className={lbl} htmlFor="u-senha">Senha inicial</label>
-                  <input id="u-senha" type="text" required minLength={8} autoComplete="off" className={inp} value={novo.senha} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} />
+                  <input maxLength={128} id="u-senha" type="text" required minLength={8} autoComplete="off" className={inp} value={novo.senha} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} />
                 </div>
               )}
             </div>

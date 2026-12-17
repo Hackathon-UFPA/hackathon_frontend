@@ -48,7 +48,7 @@ export default function FormMaterial({
     <form onSubmit={enviar} className="mt-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/40 p-3" noValidate>
       <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
         <input className={campo} value={titulo} maxLength={255} onChange={(e) => setTitulo(e.target.value)} placeholder="Título (ex.: Slides)" aria-label="Título do material" autoFocus />
-        <input className={campo} value={url} inputMode="url" onChange={(e) => setUrl(e.target.value)} placeholder="https://drive.exemplo.com/slides" aria-label="Link do material" />
+        <input maxLength={2048} className={campo} value={url} inputMode="url" onChange={(e) => setUrl(e.target.value)} placeholder="https://drive.exemplo.com/slides" aria-label="Link do material" />
         <div className="flex gap-2">
           <button type="submit" disabled={salvando} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:opacity-50 cursor-pointer">
             <Plus className="h-4 w-4" aria-hidden="true" /> {salvando ? "..." : "Anexar"}

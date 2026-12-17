@@ -85,7 +85,7 @@ function FormEntrega({
         <label htmlFor={`${idBase}-links`} className={rotulo}>
           Links do material (opcional, um por linha)
         </label>
-        <textarea
+        <textarea maxLength={5000}
           id={`${idBase}-links`}
           rows={2}
           disabled={confirmando}

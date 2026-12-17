@@ -291,7 +291,7 @@ function Conteudo() {
                       <label className={rotulo} htmlFor="peso-cientifico">
                         Comitê Científico (%)
                       </label>
-                      <input
+                      <input maxLength={10}
                         id="peso-cientifico"
                         inputMode="decimal"
                         className={campo}
@@ -308,7 +308,7 @@ function Conteudo() {
                       <label className={rotulo} htmlFor="peso-tecnico">
                         Comitê Técnico (%)
                       </label>
-                      <input
+                      <input maxLength={10}
                         id="peso-tecnico"
                         inputMode="decimal"
                         className={campo}

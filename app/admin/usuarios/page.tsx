@@ -25,6 +25,7 @@ import {
   type UsuarioAdminUpdate,
 } from "@/lib/api-admin";
 import { useSession } from "@/lib/useSession";
+import { campoNome } from "@/lib/validacao";
 
 const inp =
   "w-full rounded-xl border border-gray-300 bg-[#F6F9F8] px-3 py-2.5 text-sm text-gray-900 focus:border-emerald-500 focus:outline-none disabled:opacity-60";
@@ -276,7 +277,7 @@ export default function AdminUsuariosPage() {
           <label className="relative">
             <span className="sr-only">Buscar pessoa</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-            <input
+            <input maxLength={100}
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar por nome ou e-mail"
@@ -423,7 +424,7 @@ export default function AdminUsuariosPage() {
                     <h3 className="text-sm font-bold text-gray-900">Dados</h3>
                     <div>
                       <label className={lbl} htmlFor="u-nome">Nome</label>
-                      <input id="u-nome" maxLength={255} className={inp} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+                      <input {...campoNome} id="u-nome" maxLength={255} className={inp} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
                     </div>
                     <div>
                       <label className={lbl} htmlFor="u-papel">Perfil</label>

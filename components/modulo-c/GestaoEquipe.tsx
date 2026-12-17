@@ -28,6 +28,7 @@ import {
   BadgeSituacaoEquipe,
   labelFuncao,
 } from "./StatusBadges";
+import { campoNome } from "@/lib/validacao";
 
 interface FormCriarEquipeProps {
   hackathons: HackathonResumo[];
@@ -183,7 +184,7 @@ export function FormCriarEquipe({
           >
             Nome da Equipe *
           </label>
-          <input
+          <input {...campoNome}
             id="input-nome-equipe"
             type="text"
             required
@@ -258,7 +259,7 @@ export function FormCriarEquipe({
                 mista ? "sm:grid-cols-[1fr_1.2fr_9rem_auto]" : "sm:grid-cols-[1fr_1.2fr_auto]"
               }`}
             >
-              <input
+              <input {...campoNome}
                 required
                 aria-label={`Nome do integrante ${n + 1}`}
                 placeholder="Nome"
@@ -267,7 +268,7 @@ export function FormCriarEquipe({
                 onChange={(e) => alterarLinha(n, "nome", e.target.value)}
                 className={campoCls}
               />
-              <input
+              <input maxLength={254}
                 required
                 type="email"
                 aria-label={`E-mail do integrante ${n + 1}`}
@@ -579,7 +580,7 @@ export function GestaoEquipe({
           <div className="space-y-1">
             {editandoNome && emFormacao && souLider ? (
               <form onSubmit={handleSalvarNome} className="flex items-center gap-2">
-                <input
+                <input {...campoNome}
                   type="text"
                   required
                   value={novoNome}
@@ -859,7 +860,7 @@ export function GestaoEquipe({
               >
                 Convidar participante por e-mail
               </label>
-              <input
+              <input maxLength={254}
                 id="input-email-convite"
                 type="email"
                 required

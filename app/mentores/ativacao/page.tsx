@@ -7,6 +7,7 @@ import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import CartaoAuth, { btn, Campo, DICA_SENHA, inp } from "@/components/auth/CartaoAuth";
 import { ApiError, type Termo } from "@/lib/api";
 import { ativacaoMentor, type ConsultaConviteMentor } from "@/lib/api-mentores";
+import { campoNome } from "@/lib/validacao";
 
 const ROTULO_TERMO: Record<string, string> = {
   REGULAMENTO: "Regulamento",
@@ -217,7 +218,7 @@ export default function AtivacaoMentorPage() {
             <input className={`${inp} opacity-70`} value={consulta.mentor.email} readOnly />
           </Campo>
           <Campo label="Nome completo *" erro={fields.nome}>
-            <input required maxLength={255} autoComplete="name" className={inp} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+            <input {...campoNome} required maxLength={255} autoComplete="name" className={inp} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
           </Campo>
           <Campo label="Empresa de origem *" erro={fields.empresa_parceira}>
             <input required maxLength={255} autoComplete="organization" className={inp} value={form.empresa_parceira} onChange={(e) => setForm({ ...form, empresa_parceira: e.target.value })} />

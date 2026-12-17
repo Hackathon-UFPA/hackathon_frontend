@@ -13,6 +13,7 @@ import {
   type TipoIntegrante,
 } from "@/lib/api-participante";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
+import { campoNome } from "@/lib/validacao";
 
 const CATEGORIAS = Object.keys(ROTULO_CATEGORIA) as CategoriaEquipe[];
 const TIPOS: TipoIntegrante[] = ["ESTUDANTE", "PROFISSIONAL"];
@@ -350,7 +351,7 @@ function EditorComposicao({
               mista ? "sm:grid-cols-[1fr_1.2fr_10rem_auto]" : "sm:grid-cols-[1fr_1.2fr_auto]"
             }`}
           >
-            <input
+            <input {...campoNome}
               required
               aria-label={`Nome do integrante ${n + 1}`}
               placeholder="Nome"
@@ -359,7 +360,7 @@ function EditorComposicao({
               value={l.nome}
               onChange={(e) => alterar(n, "nome", e.target.value)}
             />
-            <input
+            <input maxLength={254}
               required
               type="email"
               aria-label={`E-mail do integrante ${n + 1}`}

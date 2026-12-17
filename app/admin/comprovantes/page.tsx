@@ -248,7 +248,7 @@ export default function AdminComprovantesPage() {
           <label className="relative">
             <span className="sr-only">Buscar participante</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-            <input
+            <input maxLength={100}
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar por nome, e-mail ou curso"

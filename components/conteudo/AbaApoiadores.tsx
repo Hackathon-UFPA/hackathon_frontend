@@ -18,6 +18,7 @@ import {
   inp,
   lbl,
 } from "./ui";
+import { campoNome } from "@/lib/validacao";
 
 const VAZIO = { nome: "", categoria: "", logo_url: "", site_url: "", publicado: true };
 const CATEGORIAS_SUGERIDAS = ["Patrocinador", "Apoio", "Realização", "Parceiro institucional", "Mídia"];
@@ -231,7 +232,7 @@ export default function AbaApoiadores({ hackathonId }: { hackathonId: string }) 
         </h2>
         <div>
           <label className={lbl} htmlFor="ap-nome">Nome</label>
-          <input id="ap-nome" required maxLength={255} className={inp} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+          <input {...campoNome} id="ap-nome" required maxLength={255} className={inp} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
           {erroCampo(erro, "nome") && <p className="mt-1 text-xs text-red-700">{erroCampo(erro, "nome")}</p>}
         </div>
         <div>
@@ -243,13 +244,13 @@ export default function AbaApoiadores({ hackathonId }: { hackathonId: string }) 
         </div>
         <div>
           <label className={lbl} htmlFor="ap-logo">Link do logo</label>
-          <input id="ap-logo" type="url" placeholder="https://.../logo.png" className={inp} value={form.logo_url} onChange={(e) => setForm({ ...form, logo_url: e.target.value })} />
+          <input maxLength={2048} id="ap-logo" type="url" placeholder="https://.../logo.png" className={inp} value={form.logo_url} onChange={(e) => setForm({ ...form, logo_url: e.target.value })} />
           <p className="mt-1 text-[11px] text-gray-500">https, terminando em .png, .jpg, .jpeg, .webp ou .svg. A plataforma guarda só o link.</p>
           {erroCampo(erro, "logo_url") && <p className="mt-1 text-xs text-red-700">{erroCampo(erro, "logo_url")}</p>}
         </div>
         <div>
           <label className={lbl} htmlFor="ap-site">Site</label>
-          <input id="ap-site" type="url" placeholder="https://..." className={inp} value={form.site_url} onChange={(e) => setForm({ ...form, site_url: e.target.value })} />
+          <input maxLength={2048} id="ap-site" type="url" placeholder="https://..." className={inp} value={form.site_url} onChange={(e) => setForm({ ...form, site_url: e.target.value })} />
           {erroCampo(erro, "site_url") && <p className="mt-1 text-xs text-red-700">{erroCampo(erro, "site_url")}</p>}
         </div>
         <CampoPublicado valor={form.publicado} onChange={(v) => setForm({ ...form, publicado: v })} />

@@ -12,6 +12,7 @@ import {
   ROTULO_TIPO_INTEGRANTE,
   type ConviteCadastro,
 } from "@/lib/api-participante";
+import { campoNome } from "@/lib/validacao";
 
 const assinarHash = (aviso: () => void) => {
   window.addEventListener("hashchange", aviso);
@@ -262,7 +263,7 @@ function CadastroComToken({ token }: { token: string }) {
           <input className={`${inp} opacity-70`} value={convite.email} readOnly disabled />
         </Campo>
         <Campo label="Nome completo *" erro={fields.nome} dica="Corrija se o líder escreveu diferente.">
-          <input required autoComplete="name" maxLength={255} {...campo("nome")} />
+          <input {...campoNome} required autoComplete="name" maxLength={255} {...campo("nome")} />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo label="Senha *" erro={fields.senha} dica={DICA_SENHA}>
@@ -302,7 +303,7 @@ function CadastroComToken({ token }: { token: string }) {
           dica="PDF, PNG ou JPG. Pode ser enviado depois, mas a equipe só é homologada com ele aprovado."
         >
           <div className="flex gap-2">
-            <input type="url" placeholder="https://..." {...campo("comprovante_url")} />
+            <input maxLength={2048} type="url" placeholder="https://..." {...campo("comprovante_url")} />
             <label className="inline-flex shrink-0 cursor-pointer items-center rounded-lg border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:border-emerald-400 hover:bg-emerald-50">
               {enviandoArquivo ? "Enviando..." : "Anexar"}
               <input

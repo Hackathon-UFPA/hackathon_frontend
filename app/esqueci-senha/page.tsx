@@ -56,7 +56,7 @@ export default function EsqueciSenhaPage() {
       {erro !== null && <ApiErrorAlert erro={erro} onClose={() => setErro(null)} />}
       <form onSubmit={enviar} className="space-y-4">
         <Campo label="E-mail *">
-          <input
+          <input maxLength={254}
             required
             type="email"
             autoComplete="email"

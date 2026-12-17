@@ -403,7 +403,7 @@ function ConteudoAvaliacoes() {
                                 <option value={OUTRO}>Outro avaliador (informar ID)</option>
                               </select>
                               {v === OUTRO && (
-                                <input
+                                <input maxLength={100}
                                   className={`${inp} font-mono`}
                                   placeholder="ID (UUID) do usuário avaliador"
                                   value={manuais[i]}

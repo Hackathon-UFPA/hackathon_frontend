@@ -110,7 +110,7 @@ export default function FormSessao({
         <input className={inp} value={v.local} maxLength={255} onChange={(e) => set("local", e.target.value)} placeholder="Ex.: Auditório do ICEN" />
       </Campo>
       <Campo label="Link da sala virtual" erro={erros.link_url} dica="On-line: link https (Meet, Zoom, Teams...). Informe local, link ou os dois.">
-        <input className={inp} value={v.link_url} inputMode="url" onChange={(e) => set("link_url", e.target.value)} placeholder="https://meet.exemplo.com/abc" />
+        <input maxLength={2048} className={inp} value={v.link_url} inputMode="url" onChange={(e) => set("link_url", e.target.value)} placeholder="https://meet.exemplo.com/abc" />
       </Campo>
 
       <Campo label="Descrição" erro={erros.descricao}>
