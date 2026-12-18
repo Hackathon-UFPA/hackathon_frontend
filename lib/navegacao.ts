@@ -80,6 +80,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         papeis: ["ORGANIZADOR", "DEV"],
       },
       {
+        href: "/admin/fases",
+        titulo: "Fases do edital",
+        descricao: "Transições, reabertura e prorrogação de prazos",
+        icone: CalendarClock,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
+      {
         href: "/mentor",
         titulo: "Minhas equipes",
         descricao: "Equipes que você acompanha",
