@@ -208,8 +208,12 @@ function ConteudoLembretes() {
         </div>
         {foraDasRodadas && (
           <p className="mt-3 text-xs text-gray-500">
-            Esta edição está {(edicaoAtual?.status ?? "").toLowerCase()} e fica fora das rodadas de lembrete: nenhum
-            aviso é enviado para edições em rascunho, finalizadas ou canceladas.
+            Esta edição está{" "}
+            {edicaoAtual?.status
+              ? (ROTULO_STATUS[edicaoAtual.status] ?? edicaoAtual.status).toLowerCase()
+              : ""}{" "}
+            e fica fora das rodadas de lembrete: nenhum aviso é enviado para edições em rascunho, finalizadas ou
+            canceladas.
           </p>
         )}
       </section>
