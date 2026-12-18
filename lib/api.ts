@@ -1290,7 +1290,12 @@ export async function enviarArquivoComprovante(
   form.append("file", file);
   form.append("upload_preset", preset);
   // Organiza a biblioteca por tipo de participante; o backend recebe só o link.
-  form.append("folder", tipo === "ESTUDANTE" ? "hackathon/estudantes" : "hackathon/profissionais");
+  // Conta em modo dinâmico: asset_folder define a pasta na Media Library e
+  // public_id_prefix põe o mesmo caminho na URL. O preset não pode definir
+  // asset_folder, senão o valor do preset vence o da requisição (unsigned).
+  const pasta = tipo === "ESTUDANTE" ? "hackathon/estudantes" : "hackathon/profissionais";
+  form.append("asset_folder", pasta);
+  form.append("public_id_prefix", pasta);
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/auto/upload`, {
     method: "POST",
