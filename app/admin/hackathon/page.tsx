@@ -14,6 +14,8 @@ import {
   type Termo,
 } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
+import { fasesAdmin, STATUS_FINAIS, type FasesDaEdicao } from "@/lib/api-fases";
+import { campoNome } from "@/lib/validacao";
 import { ROTULO_STATUS } from "@/components/plataforma/hackathon-util";
 import {
   AlertTriangle,
@@ -26,7 +28,6 @@ import {
   Save,
   X,
 } from "lucide-react";
-import { campoNome } from "@/lib/validacao";
 
 const STATUS: { valor: StatusHackathon; rotulo: string }[] = [
   { valor: "RASCUNHO", rotulo: "Rascunho" },
@@ -258,6 +259,8 @@ function GerenciarHackathon() {
   const [form, setForm] = useState<Form>(FORM_VAZIO);
   const [snapshot, setSnapshot] = useState(JSON.stringify(FORM_VAZIO));
   const [termosVigentes, setTermosVigentes] = useState<Termo[] | null>(null);
+  // Situação das fases (BE-S7-05): diz quais datas o PATCH ainda aceita mudar.
+  const [fases, setFases] = useState<FasesDaEdicao | null>(null);
 
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -310,6 +313,20 @@ function GerenciarHackathon() {
     };
   }, [selecionadoId]);
 
+  // Fases do edital: o PATCH não muda mais o status nem o fim de fase já
+  // iniciada (409). A consulta diz o que está travado para a tela prevenir.
+  useEffect(() => {
+    if (!selecionadoId) return;
+    let ativo = true;
+    fasesAdmin
+      .consultar(selecionadoId)
+      .then((f) => ativo && setFases(f))
+      .catch(() => ativo && setFases(null));
+    return () => {
+      ativo = false;
+    };
+  }, [selecionadoId]);
+
   const selecionar = (id: string) => {
     setMensagem(null);
     setErro(null);
@@ -323,15 +340,17 @@ function GerenciarHackathon() {
   const set = (campo: keyof Form, valor: string) =>
     setForm((f) => ({ ...f, [campo]: valor }));
 
+  // Publicar = salvar o formulário e mudar o status pela transição
+  // RASCUNHO → INSCRICOES (o PATCH não muda mais o status; BE-S7-05).
   const publicar = async () => {
     if (!selecionadoId) return;
     setSalvando(true);
     setMensagem(null);
     setErro(null);
     try {
-      await admin.editarHackathon(selecionadoId, {
-        ...paraPayload(form),
-        status: "INSCRICOES",
+      await admin.editarHackathon(selecionadoId, paraPayload(form));
+      await fasesAdmin.transicionar(selecionadoId, {
+        status_destino: "INSCRICOES",
       });
       setMensagem(
         "Hackathon publicado! Ele já aparece no site e as inscrições estão abertas."
@@ -410,6 +429,34 @@ function GerenciarHackathon() {
   );
 
   const alterado = JSON.stringify(form) !== snapshot;
+
+  // Travamentos do novo contrato do PATCH (BE-S7-05): com edição existente, o
+  // status só muda em Fases do edital; o fim de fase já iniciada só muda por
+  // prorrogação; depois da homologação do resultado científico (e nas
+  // edições finalizadas/canceladas) nenhuma data do edital muda por aqui.
+  const fasesDaEdicao = fases?.hackathon_id === selecionadoId ? fases : null;
+  const statusTravado = Boolean(selecionadoId && gravado?.status);
+  const datasTravadas =
+    fasesDaEdicao !== null &&
+    (fasesDaEdicao.resultado_cientifico_homologado ||
+      (fasesDaEdicao.status !== null && STATUS_FINAIS.includes(fasesDaEdicao.status)));
+  const fimTravado = (campo: CampoData): boolean => {
+    if (fasesDaEdicao === null) return false;
+    if (datasTravadas) {
+      return campo !== "data_inicio" && campo !== "data_fim";
+    }
+    const faseDoCampo =
+      campo === "inscricoes_fim"
+        ? "INSCRICOES"
+        : campo === "homologacao_fim"
+          ? "HOMOLOGACAO"
+          : campo === "propostas_fim"
+            ? "PROPOSTAS"
+            : null;
+    if (faseDoCampo === null) return false;
+    const situacao = fasesDaEdicao.fases.find((f) => f.fase === faseDoCampo)?.situacao;
+    return situacao === "EM_ANDAMENTO" || situacao === "ENCERRADA";
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
@@ -746,6 +793,7 @@ function GerenciarHackathon() {
                       id="h-status"
                       className={inp}
                       value={form.status}
+                      disabled={statusTravado}
                       onChange={(e) =>
                         set("status", e.target.value as StatusHackathon)
                       }
@@ -756,6 +804,18 @@ function GerenciarHackathon() {
                         </option>
                       ))}
                     </select>
+                    {statusTravado && (
+                      <p className="mt-1 text-[11px] text-gray-500">
+                        O status de uma edição existente muda em{" "}
+                        <Link
+                          href={`/admin/fases?hackathon=${encodeURIComponent(selecionadoId)}`}
+                          className="font-semibold text-emerald-700 hover:underline"
+                        >
+                          Fases do edital
+                        </Link>
+                        , um passo por vez e com registro no histórico.
+                      </p>
+                    )}
                   </div>
                 </div>
               </section>
@@ -878,6 +938,7 @@ function GerenciarHackathon() {
                           const meta = CAMPOS_DATA.find(
                             (c) => c.campo === campo
                           );
+                          const travado = fimTravado(campo);
                           return (
                             <div key={campo}>
                               <label
@@ -891,6 +952,7 @@ function GerenciarHackathon() {
                                 type="datetime-local"
                                 className={inp}
                                 value={form[campo]}
+                                disabled={travado}
                                 onChange={(e) => set(campo, e.target.value)}
                               />
                               <p className="mt-1 text-[11px] text-gray-500">
@@ -898,6 +960,13 @@ function GerenciarHackathon() {
                                   ? formatarDataHoraLocal(form[campo])
                                   : "Não definida"}
                               </p>
+                              {travado && (
+                                <p className="mt-1 text-[11px] text-gray-500">
+                                  {datasTravadas
+                                    ? "Data travada: o resultado científico já foi homologado ou a edição terminou."
+                                    : "A fase já começou: o fim só muda por prorrogação em Fases do edital."}
+                                </p>
+                              )}
                             </div>
                           );
                         })}
