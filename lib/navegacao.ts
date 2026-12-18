@@ -1,5 +1,6 @@
 import {
   Award,
+  BellRing,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -84,6 +85,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         titulo: "Fases do edital",
         descricao: "Transições, reabertura e prorrogação de prazos",
         icone: CalendarClock,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
+      {
+        href: "/admin/lembretes",
+        titulo: "Lembretes de prazo",
+        descricao: "Avisos automáticos às equipes com pendência",
+        icone: BellRing,
         papeis: ["ORGANIZADOR", "DEV"],
       },
       {
