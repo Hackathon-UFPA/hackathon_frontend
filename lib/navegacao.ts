@@ -408,6 +408,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         icone: Mail,
         papeis: ["ORGANIZADOR", "DEV"],
       },
+      {
+        href: "/admin/comunicados",
+        titulo: "Comunicados",
+        descricao: "Avisos gerais e segmentados às equipes",
+        icone: Megaphone,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
     ],
   },
   {
