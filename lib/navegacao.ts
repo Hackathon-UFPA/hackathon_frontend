@@ -1,5 +1,6 @@
 import {
   Award,
+  BarChart3,
   BellRing,
   Building2,
   CalendarClock,
@@ -92,6 +93,13 @@ export const NAVEGACAO: GrupoNavegacao[] = [
         titulo: "Lembretes de prazo",
         descricao: "Avisos automáticos às equipes com pendência",
         icone: BellRing,
+        papeis: ["ORGANIZADOR", "DEV"],
+      },
+      {
+        href: "/admin/painel-indicadores",
+        titulo: "Painel de indicadores",
+        descricao: "Números da edição e listas filtráveis",
+        icone: BarChart3,
         papeis: ["ORGANIZADOR", "DEV"],
       },
       {
