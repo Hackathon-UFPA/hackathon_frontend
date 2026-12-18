@@ -199,7 +199,7 @@ function AuthPageContent() {
     executar(async () => {
       const email = cad.email.toLowerCase().trim();
       // O arquivo vai direto ao serviço de armazenamento; a API recebe só o link.
-      const comprovanteUrl = await enviarArquivoComprovante(comprovante);
+      const comprovanteUrl = await enviarArquivoComprovante(comprovante, tipoCad);
       await auth.cadastrar({
         hackathon_id: edicaoId,
         nome: cad.nome.trim(),

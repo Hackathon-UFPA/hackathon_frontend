@@ -103,7 +103,7 @@ function CadastroComToken({ token }: { token: string }) {
     setEnviandoArquivo(true);
     setFields((f) => ({ ...f, comprovante_url: "" }));
     try {
-      const url = await enviarArquivoComprovante(arquivo);
+      const url = await enviarArquivoComprovante(arquivo, convite?.tipo_integrante ?? "ESTUDANTE");
       setForm((f) => ({ ...f, comprovante_url: url }));
     } catch (err) {
       setFields((f) => ({

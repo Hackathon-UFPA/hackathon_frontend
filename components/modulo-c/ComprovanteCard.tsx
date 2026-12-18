@@ -11,6 +11,8 @@ import {
 import { BadgeComprovante, formatarDataBrasilia } from "./StatusBadges";
 
 interface ComprovanteCardProps {
+  /** Tipo do participante, para organizar a pasta do comprovante no armazenamento. */
+  tipoParticipante: "ESTUDANTE" | "PROFISSIONAL";
   /** Hackathons em que a pessoa pode pedir participação (vitrine pública). */
   hackathons: HackathonResumo[];
   /** Hackathon já escolhido (ex.: vindo da página do hackathon). */
@@ -24,6 +26,7 @@ interface ComprovanteCardProps {
  * homologada.
  */
 export function ComprovanteCard({
+  tipoParticipante,
   hackathons,
   hackathonInicialId,
   onAtualizarUsuario,
@@ -101,7 +104,7 @@ export function ComprovanteCard({
     setEnviando(true);
     try {
       // Com arquivo, o upload vai direto ao Cloudinary e a API recebe só o link.
-      const url = arquivo ? await enviarArquivoComprovante(arquivo) : urlLimpa;
+      const url = arquivo ? await enviarArquivoComprovante(arquivo, tipoParticipante) : urlLimpa;
       await moduloCApi.enviarComprovante(hackathonId, url);
       setNovaUrl("");
       setArquivo(null);
