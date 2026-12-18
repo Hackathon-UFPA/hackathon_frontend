@@ -846,6 +846,9 @@ function ConteudoPainelEquipe() {
       {abaAtiva === "convites-conta" && (
         <div className="space-y-6">
           <ComprovanteCard
+            tipoParticipante={
+              usuario.instituicao || usuario.curso ? "ESTUDANTE" : "PROFISSIONAL"
+            }
             hackathons={hackathons}
             hackathonInicialId={
               hackathonIdUrl ||

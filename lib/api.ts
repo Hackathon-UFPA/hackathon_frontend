@@ -1273,7 +1273,10 @@ const MAX_BYTES = 10 * 1024 * 1024;
 const TIPOS_OK = ["application/pdf", "image/png", "image/jpeg"];
 
 /** O backend recebe só o LINK. O arquivo vai direto ao Cloudinary (preset unsigned). */
-export async function enviarArquivoComprovante(file: File): Promise<string> {
+export async function enviarArquivoComprovante(
+  file: File,
+  tipo: "ESTUDANTE" | "PROFISSIONAL",
+): Promise<string> {
   if (!TIPOS_OK.includes(file.type)) throw new Error("Envie um PDF, PNG ou JPG.");
   if (file.size > MAX_BYTES) throw new Error("O arquivo deve ter no máximo 10 MB.");
 
@@ -1286,6 +1289,8 @@ export async function enviarArquivoComprovante(file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
   form.append("upload_preset", preset);
+  // Organiza a biblioteca por tipo de participante; o backend recebe só o link.
+  form.append("folder", tipo === "ESTUDANTE" ? "hackathon/estudantes" : "hackathon/profissionais");
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/auto/upload`, {
     method: "POST",

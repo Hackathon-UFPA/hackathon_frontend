@@ -11,6 +11,8 @@ import {
 import { BadgeComprovante, formatarDataBrasilia } from "./StatusBadges";
 
 interface ComprovanteCardProps {
+  /** Tipo do participante, para organizar a pasta do comprovante no armazenamento. */
+  tipoParticipante: "ESTUDANTE" | "PROFISSIONAL";
   /** Hackathons em que a pessoa pode pedir participação (vitrine pública). */
   hackathons: HackathonResumo[];
   /** Hackathon já escolhido (ex.: vindo da página do hackathon). */
@@ -24,6 +26,7 @@ interface ComprovanteCardProps {
  * homologada.
  */
 export function ComprovanteCard({
+  tipoParticipante,
   hackathons,
   hackathonInicialId,
   onAtualizarUsuario,
@@ -101,7 +104,7 @@ export function ComprovanteCard({
     setEnviando(true);
     try {
       // Com arquivo, o upload vai direto ao Cloudinary e a API recebe só o link.
-      const url = arquivo ? await enviarArquivoComprovante(arquivo) : urlLimpa;
+      const url = arquivo ? await enviarArquivoComprovante(arquivo, tipoParticipante) : urlLimpa;
       await moduloCApi.enviarComprovante(hackathonId, url);
       setNovaUrl("");
       setArquivo(null);
@@ -241,7 +244,7 @@ export function ComprovanteCard({
             className="block w-full text-xs text-[#5C574F] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#1B4332] file:text-white file:font-bold file:cursor-pointer"
           />
           <div className="flex flex-col sm:flex-row gap-2.5">
-            <input maxLength={2048}
+            <input
               id="novo-comprovante-url"
               type="url"
               aria-label="Ou informe o link HTTPS do comprovante"
@@ -313,4 +316,3 @@ export function ComprovanteCard({
     </section>
   );
 }
-
