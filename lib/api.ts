@@ -1301,9 +1301,22 @@ export async function enviarArquivoComprovante(
     method: "POST",
     body: form,
   });
-  if (!res.ok) throw new Error("Falha ao enviar o arquivo. Tente novamente.");
 
-  const data = (await res.json()) as { secure_url?: string };
-  if (!data.secure_url) throw new Error("O serviço de arquivos não devolveu o link.");
+  const data = (await res.json().catch(() => null)) as {
+    secure_url?: string;
+    error?: { message?: string };
+  } | null;
+
+  if (!res.ok) {
+    // Mostra o motivo que o serviço de arquivos devolveu (ex.: formato não
+    // permitido pelo preset, arquivo grande demais), em vez de um erro genérico.
+    const motivo = data?.error?.message?.trim();
+    throw new Error(
+      motivo
+        ? `Falha ao enviar o arquivo: ${motivo}`
+        : "Falha ao enviar o arquivo. Tente novamente.",
+    );
+  }
+  if (!data?.secure_url) throw new Error("O serviço de arquivos não devolveu o link.");
   return data.secure_url; // o backend exige terminar em .pdf/.png/.jpg/.jpeg
 }
