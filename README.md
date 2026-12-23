@@ -1,5 +1,4 @@
 # 🌿 Hackathon IA Amazônia 2027 — Front-end
-==================
 
 Interface da plataforma multi-organização de hackathons do **Hackathon IA Amazônia 2027**, construída com **Next.js 16**. Organizações conduzem as próprias edições e participantes se inscrevem, formam equipes, enviam propostas e acompanham avaliação, mentoria, resultado e premiação. O front consome a API REST do backend FastAPI (`hackathon_backend`) e está publicado em https://hackathon-ufpa.duckdns.org.
 
